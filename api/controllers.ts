@@ -80,22 +80,15 @@ router.get('/health', (req, res) => {
 /**
  * @swagger
  * paths:
- *   /session/{session_id}:
+ *   /session:
  *     post:
- *       summary: Post a session by its ID
- *       description: This endpoint retrieves a session by its `session_id`.
+ *       summary: Create a session
+ *       description: Creates a session owned by the authenticated user.
  *       tags:
  *         - Session
- *       parameters:
- *         - in: path
- *           name: session_id
- *           schema:
- *             type: string
- *           required: true
- *           description: The session ID to retrieve
  *       responses:
  *         200:
- *           description: Returns the requested session
+ *           description: Returns the created session
  *           content:
  *             application/json:
  *               schema:
@@ -106,10 +99,6 @@ router.get('/health', (req, res) => {
  *           description: Session not found
  *         500:
  *           description: Server error
- *
- * components:
- *   schemas:
- *    Session: $ref: '#/components/schemas/Session'
  */
 router.post('/session', validateWithJWTConfig(), (req: Request, res: express.Response, next) => {
     req.body.status = 'created';
@@ -137,7 +126,7 @@ router.post('/session', validateWithJWTConfig(), (req: Request, res: express.Res
 /**
  * @swagger
  * paths:
- *  /session/{session_id}
+ *  /session/{session_id}:
  *      patch:
  *          summary: Update users that can access a session
  *          description: This endpoint updates the users for a session

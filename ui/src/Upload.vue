@@ -101,7 +101,7 @@
                         >Permanently failed to upload some files, please email anthony.galassi@nih.gov for
                         assistance or create an issue at https://github.com/openneuropet/ezbids_docker</el-alert
                     >
-                    <pre v-for="(entry, idx) in failedFiles" :key="idx" type="info" style="font-size: 80%">{{ entry.path }}</pre>
+                    <pre v-for="(entry, idx) in failedFiles" :key="idx" type="info" style="font-size: 80%">{{ entry.path }}{{ entry.error ? ': ' + entry.error : '' }}</pre>
                 </div>
 
                 <p>
@@ -276,6 +276,7 @@ export default defineComponent({
             uploadedSize: 0, // calculated lazily as batches complete
 
             batches: [], // { entries, evt, status, size }
+            preparingBatches: 0,
 
             opened: [],
             doneUploading: false,
@@ -545,37 +546,57 @@ export default defineComponent({
         },
 
         async processFiles() {
+            // Reserve a slot before reading files: completion callbacks and
+            // scheduled callbacks can otherwise prepare extra batches together.
+            const activeBatches = this.batches.filter((batch) => batch.status === 'uploading').length;
+            if (activeBatches + this.preparingBatches >= 4) return;
+            this.preparingBatches++;
+
             // Build a batch from pending files (lazy file access)
             const data = new FormData();
             const batchEntries = [];
             let batchSize = 0;
 
-            for (const entry of this.pendingFiles) {
-                if (entry.uploading) continue;
-                if (entry.retries > 5) {
-                    this.pendingFiles.delete(entry);
-                    this.failedFiles.push(entry);
-                    continue;
+            try {
+                for (const entry of this.pendingFiles) {
+                    if (batchEntries.length >= 500) break;
+                    if (entry.uploading) continue;
+                    if (entry.retries > 5) {
+                        this.pendingFiles.delete(entry);
+                        this.failedFiles.push(entry);
+                        continue;
+                    }
+
+                    // Mark as uploading BEFORE any async operation to prevent race condition
+                    entry.uploading = true;
+
+                    // Get the actual File object only now (lazy access)
+                    let file;
+                    try {
+                        file = await entry.handle.getFile();
+                    } catch (error) {
+                        entry.uploading = false;
+                        entry.error = error.message || error.name || 'Unable to read file';
+                        this.pendingFiles.delete(entry);
+                        this.failedFiles.push(entry);
+                        continue;
+                    }
+                    entry.file = file; // Store for retry if needed
+
+                    // Limit batch size - if exceeded, release entry for next batch
+                    if (batchEntries.length > 0 && batchSize + file.size > 1024 * 1024 * 300) {
+                        entry.uploading = false;
+                        break;
+                    }
+
+                    batchSize += file.size;
+                    batchEntries.push(entry);
+                    data.append('files', file);
+                    data.append('paths', entry.path);
+                    data.append('mtimes', file.lastModified);
                 }
-
-                // Mark as uploading BEFORE any async operation to prevent race condition
-                entry.uploading = true;
-
-                // Get the actual File object only now (lazy access)
-                const file = await entry.handle.getFile();
-                entry.file = file; // Store for retry if needed
-                batchSize += file.size;
-
-                // Limit batch size - if exceeded, release entry for next batch
-                if (batchEntries.length > 0 && (batchEntries.length >= 500 || batchSize > 1024 * 1024 * 300)) {
-                    entry.uploading = false;
-                    break;
-                }
-
-                batchEntries.push(entry);
-                data.append('files', file);
-                data.append('paths', entry.path);
-                data.append('mtimes', file.lastModified);
+            } finally {
+                this.preparingBatches--;
             }
 
             if (batchEntries.length === 0) {
@@ -600,6 +621,10 @@ export default defineComponent({
                                 this.pendingFiles.delete(entry);
                                 this.uploadedCount++;
                                 this.uploadedSize += entry.file.size;
+                                // Keep paths for the summary, but release browser
+                                // file snapshots and handles after each batch.
+                                delete entry.file;
+                                delete entry.handle;
                             }
 
                             if (this.pendingFiles.size === 0) {
@@ -608,8 +633,7 @@ export default defineComponent({
                                 this.processFiles();
                             }
                         } else {
-                            batch.status = 'failed';
-                            console.error(res);
+                            throw new Error('The server did not confirm the upload');
                         }
                     })
                     .catch((err) => {
@@ -618,13 +642,9 @@ export default defineComponent({
                         for (const entry of batchEntries) {
                             entry.retries++;
                             entry.uploading = false;
+                            entry.error = err.response?.data?.message || err.message || 'Upload failed';
                         }
                         setTimeout(() => this.processFiles(), 1000 * 13);
-                    })
-                    .then(() => {
-                        for (const entry of batchEntries) {
-                            entry.uploading = false;
-                        }
                     });
 
                 // Start more batches if under limit
@@ -638,7 +658,7 @@ export default defineComponent({
         },
 
         async done() {
-            if (this.doneUploading) return;
+            if (this.doneUploading || this.failedFiles.length > 0) return;
             this.doneUploading = true;
 
             // Mark the session as uploaded

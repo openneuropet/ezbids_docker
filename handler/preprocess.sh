@@ -293,7 +293,14 @@ else
     done < "$root/list" | sort -u > "$root/list.tmp" && mv "$root/list.tmp" "$root/list"
 
     echo "generating thumbnails for image sequences"
-    cat $root/list | parallel --linebuffer -j 6 --progress python3 "./ezBIDS_core/createThumbnailsMovies.py" $root
+    # Previews are optional. Keep worker errors in the preprocessing log, but
+    # continue to update metadata when a thumbnail cannot be generated.
+    if parallel --linebuffer -j 6 --progress python3 "./ezBIDS_core/createThumbnailsMovies.py" "$root" < "$root/list"; then
+        :
+    else
+        thumbnail_status=$?
+        echo "Warning: thumbnail generation failed (exit ${thumbnail_status}); continuing without unavailable previews. See preprocess.err for details." >&2
+    fi
 
     echo "updating ezBIDS_core.json"
     python3 "./ezBIDS_core/update_ezBIDS_core.py" $root
