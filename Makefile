@@ -15,12 +15,11 @@ clean-testdata:
 
 # Test environment setup
 setup-test:
-	cd test && uv venv .venv
-	cd test && uv pip install -e .
+	cd test && uv sync --locked
 
 # Run upload test
 test-upload: setup-test
-	cd test && uv run pytest upload_flat_folder_of_dicoms.py -v -s
+	cd test && uv run --no-sync python -m pytest upload_flat_folder_of_dicoms.py -v -s
 
 # Full browser workflow against an isolated container stack (see test/functional/README.md).
 test-functional:

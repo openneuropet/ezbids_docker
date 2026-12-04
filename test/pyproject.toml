@@ -1,8 +1,7 @@
 [project]
 name = "ezbids-functional-testing"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
+description = "Test dependencies for ezBIDS"
 requires-python = ">=3.10"
 dependencies = [
     "black>=25.1.0",
@@ -12,6 +11,9 @@ dependencies = [
     "selenium>=4.31.0",
     "urllib3>=2.0.0",
 ]
+
+[tool.uv]
+package = false
 
 [tool.black]
 line-length = 88
