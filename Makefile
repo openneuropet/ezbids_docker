@@ -1,4 +1,4 @@
-.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test format-md
+.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test lint lint-fix lint-fix-unsafe format-md
 
 # Create test_data directory if it doesn't exist
 test/test_data:
@@ -55,6 +55,15 @@ docker-build-everything:
 docker-push-everything:
 	docker push openneuropet/ezbids-everything:latest
 	docker push openneuropet/ezbids-everything:$(shell git describe --tags --always)
+
+lint:
+	bash tools/lint/check.sh
+
+lint-fix:
+	bash tools/lint/check.sh --fix
+
+lint-fix-unsafe:
+	bash tools/lint/check.sh --fix-unsafe
 
 # Format all markdown files with prettier (80 char line wrap)
 format-md:

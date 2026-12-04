@@ -2,8 +2,8 @@
 set -euo pipefail
 
 mode=${1:---check}
-if (( $# > 1 )) || [[ $mode != --check && $mode != --fix ]]; then
-    printf 'Usage: %s [--check|--fix]\n' "$0" >&2
+if (( $# > 1 )) || [[ $mode != --check && $mode != --fix && $mode != --fix-unsafe ]]; then
+    printf 'Usage: %s [--check|--fix|--fix-unsafe]\n' "$0" >&2
     exit 2
 fi
 
@@ -57,11 +57,27 @@ report_findings() {
     esac
 }
 
-if ((${#changed_javascript[@]})); then
-    if [[ $mode == --fix ]]; then
-        printf 'Formatting changed JavaScript\n'
-        "${prettier[@]}" --write -- "${changed_javascript[@]}"
+if [[ $mode == --fix ]] && ((${#javascript[@]})); then
+    printf 'Applying ESLint fixes to tracked JavaScript\n'
+    report_findings ESLint "${eslint[@]}" --fix -- "${javascript[@]}"
+    printf 'Formatting tracked JavaScript\n'
+    "${prettier[@]}" --write -- "${javascript[@]}"
+fi
+
+if [[ $mode != --check ]] && ((${#python[@]})); then
+    ruff_safety=--no-unsafe-fixes
+    if [[ $mode == --fix-unsafe ]]; then
+        ruff_safety=--unsafe-fixes
+        printf 'Applying safe and unsafe Ruff fixes to tracked Python\n'
+    else
+        printf 'Applying safe Ruff fixes to tracked Python\n'
     fi
+    "${ruff[@]}" check --isolated --no-cache --fix-only "$ruff_safety" -- "${python[@]}"
+    printf 'Formatting tracked Python\n'
+    "${ruff[@]}" format --isolated --no-cache -- "${python[@]}"
+fi
+
+if ((${#changed_javascript[@]})); then
     printf 'Checking changed JavaScript formatting\n'
     "${prettier[@]}" --check -- "${changed_javascript[@]}"
 fi
@@ -91,5 +107,7 @@ fi
 
 if ((${#javascript[@]})); then
     report_findings 'Prettier baseline' "${prettier[@]}" --list-different -- "${javascript[@]}"
-    report_findings ESLint "${eslint[@]}" -- "${javascript[@]}"
+    if [[ $mode != --fix ]]; then
+        report_findings ESLint "${eslint[@]}" -- "${javascript[@]}"
+    fi
 fi

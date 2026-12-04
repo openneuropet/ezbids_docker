@@ -124,7 +124,7 @@ test('disconnected requests retain slots until their actual password hashes sett
     });
     const clients = Array.from({ length: 4 }, () => {
         const request = http.get(url);
-        request.on('error', () => {});
+        request.on('error', () => undefined);
         return request;
     });
     await until(() => hashJobs.length === 4);
@@ -156,6 +156,8 @@ test('unknown-account login does exactly one bounded hash and recovers after sat
     const app = express();
     app.use(express.json());
     app.use('/auth', require('../api/auth.routes.ts'));
+    // Express identifies error middleware by its four-argument signature.
+    // eslint-disable-next-line no-unused-vars
     app.use((error, _req, res, _next) => res.status(error.status || 500).json({ message: error.message }));
     const { url } = await listen(t, app);
     const login = () =>

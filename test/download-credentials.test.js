@@ -20,11 +20,11 @@ function component(relative, bindings, globals = {}) {
         require: (name) => {
             if (name === 'vue') return { defineComponent: (definition) => definition };
             if (name === 'vuex') return { mapState: () => ({}) };
-            if (name === 'element-plus') return { ElNotification: () => {} };
+            if (name === 'element-plus') return { ElNotification: () => undefined };
             if (name === './lib') return { hasAuth: () => false };
             if (name.endsWith('.vue')) return {};
             if (Object.prototype.hasOwnProperty.call(bindings, name)) {
-                return name.endsWith('axios.instance') ? { default: bindings[name] } : bindings[name];
+                return name.endsWith('axios.instance') ? { __esModule: true, default: bindings[name] } : bindings[name];
             }
             throw new Error(`Unexpected import ${name}`);
         },
@@ -40,7 +40,7 @@ test('Finalize manifest and per-file fetches include credentials across UI/API p
         getFileHandle: async () => ({
             createWritable: async () => ({
                 write: async (bytes) => written.push(bytes),
-                close: async () => {},
+                close: async () => undefined,
             }),
         }),
     };
@@ -79,7 +79,9 @@ test('Niivue receives downloaded bytes through the credential-aware client inste
             this.volumes = [];
             viewer = this;
         }
-        async attachToCanvas() {}
+        async attachToCanvas() {
+            // The viewer stub has no DOM canvas.
+        }
         addVolume(volume) {
             this.volumes.push(volume);
         }
@@ -109,7 +111,7 @@ test('Niivue receives downloaded bytes through the credential-aware client inste
         session: { _id: 'fixture-session' },
         path: 'anatomical.nii.gz',
         $refs: { canvas: {} },
-        $nextTick: async () => {},
+        $nextTick: async () => undefined,
         open: false,
     });
     assert.equal(requests.length, 2);

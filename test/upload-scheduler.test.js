@@ -43,7 +43,9 @@ function uploadHarness(entries) {
             exports,
             module: { exports },
             FormData: class {
-                append() {}
+                append() {
+                    // The transport stub only tracks request scheduling.
+                }
             },
             setTimeout: (callback) => timers.push(callback),
             require: (name) => {
@@ -51,7 +53,7 @@ function uploadHarness(entries) {
                 if (name === 'vuex') return { mapState: () => ({}) };
                 if (name === './axios.instance') return { __esModule: true, default: axios };
                 if (name === './filters') return {};
-                if (name === 'element-plus') return { ElNotification() {} };
+                if (name === 'element-plus') return { ElNotification: () => undefined };
                 throw new Error(`Unexpected import ${name}`);
             },
         }
