@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+mode=${1:---check}
+if (( $# > 1 )) || [[ $mode != --check && $mode != --fix ]]; then
+    printf 'Usage: %s [--check|--fix]\n' "$0" >&2
+    exit 2
+fi
+
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 tools=tools/lint
 base=${LINT_BASE:-HEAD}
@@ -52,6 +58,10 @@ report_findings() {
 }
 
 if ((${#changed_javascript[@]})); then
+    if [[ $mode == --fix ]]; then
+        printf 'Formatting changed JavaScript\n'
+        "${prettier[@]}" --write -- "${changed_javascript[@]}"
+    fi
     printf 'Checking changed JavaScript formatting\n'
     "${prettier[@]}" --check -- "${changed_javascript[@]}"
 fi
