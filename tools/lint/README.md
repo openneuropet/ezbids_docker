@@ -3,6 +3,10 @@
 Use Node.js 22, uv, and Docker Compose v2 to run the same checks as GitHub Actions.
 The tool dependencies are locked separately from the app.
 
+JavaScript formatting follows [brainlife/ezbids](https://github.com/brainlife/ezbids).
+The shared Prettier version and options mirror its npm lockfile and Prettier
+configuration.
+
 ```bash
 npm ci --prefix tools/lint --ignore-scripts
 bash tools/lint/check.sh
