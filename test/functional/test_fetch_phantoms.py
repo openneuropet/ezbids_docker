@@ -1,9 +1,9 @@
 import hashlib
-from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 import fetch_phantoms as fixture
 

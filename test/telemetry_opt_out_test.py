@@ -1,10 +1,10 @@
 """Exercise the real finalization script with disposable data and stubbed tools."""
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

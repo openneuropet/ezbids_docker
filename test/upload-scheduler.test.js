@@ -5,41 +5,67 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 function uploadHarness(entries) {
-    const requests = [], timers = [];
-    let active = 0, maximum = 0, finalized = 0;
+    const requests = [],
+        timers = [];
+    let active = 0,
+        maximum = 0,
+        finalized = 0;
     const axios = {
-        patch: async () => { finalized++; return { data: 'ok' }; },
+        patch: async () => {
+            finalized++;
+            return { data: 'ok' };
+        },
         post: () => {
             active++;
             maximum = Math.max(maximum, active);
-            return new Promise((resolve, reject) => requests.push({
-                resolve: () => { active--; resolve({ data: 'ok' }); },
-                reject: () => { active--; reject(new Error('Connection lost')); },
-            }));
+            return new Promise((resolve, reject) =>
+                requests.push({
+                    resolve: () => {
+                        active--;
+                        resolve({ data: 'ok' });
+                    },
+                    reject: () => {
+                        active--;
+                        reject(new Error('Connection lost'));
+                    },
+                })
+            );
         },
     };
     const source = fs.readFileSync(require.resolve('../ui/src/Upload.vue'), 'utf8');
     const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
     const exports = {};
-    vm.runInNewContext(ts.transpileModule(script, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-    }).outputText, {
-        exports, module: { exports },
-        FormData: class { append() {} },
-        setTimeout: (callback) => timers.push(callback),
-        require: (name) => {
-            if (name === 'vue') return { defineComponent: (value) => value };
-            if (name === 'vuex') return { mapState: () => ({}) };
-            if (name === './axios.instance') return { __esModule: true, default: axios };
-            if (name === './filters') return {};
-            if (name === 'element-plus') return { ElNotification() {} };
-            throw new Error(`Unexpected import ${name}`);
-        },
-    });
+    vm.runInNewContext(
+        ts.transpileModule(script, {
+            compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+        }).outputText,
+        {
+            exports,
+            module: { exports },
+            FormData: class {
+                append() {
+                    // The transport stub only tracks request scheduling.
+                }
+            },
+            setTimeout: (callback) => timers.push(callback),
+            require: (name) => {
+                if (name === 'vue') return { defineComponent: (value) => value };
+                if (name === 'vuex') return { mapState: () => ({}) };
+                if (name === './axios.instance') return { __esModule: true, default: axios };
+                if (name === './filters') return {};
+                if (name === 'element-plus') return { ElNotification: () => undefined };
+                throw new Error(`Unexpected import ${name}`);
+            },
+        }
+    );
     const definition = exports.default;
-    const state = { ...definition.data(), ...definition.methods,
-        config: { apihost: 'http://fixture.invalid' }, session: { _id: 'fixture' },
-        pendingFiles: new Set(entries), ezbids: { datasetDescription: {} },
+    const state = {
+        ...definition.data(),
+        ...definition.methods,
+        config: { apihost: 'http://fixture.invalid' },
+        session: { _id: 'fixture' },
+        pendingFiles: new Set(entries),
+        ezbids: { datasetDescription: {} },
     };
     state.$store = { state: { ezbids: state.ezbids } };
     state.processFiles = state.processFiles.bind(state);
@@ -47,8 +73,11 @@ function uploadHarness(entries) {
     return { state, requests, timers, maximum: () => maximum, finalized: () => finalized };
 }
 const flush = () => new Promise(setImmediate);
-const entry = (i) => ({ path: `folder/${i}.dcm`, retries: 0,
-    handle: { getFile: async () => ({ size: 100, lastModified: 0 }) } });
+const entry = (i) => ({
+    path: `folder/${i}.dcm`,
+    retries: 0,
+    handle: { getFile: async () => ({ size: 100, lastModified: 0 }) },
+});
 
 test('overlapping callbacks reserve at most four upload slots, then drain every file', async () => {
     const entries = Array.from({ length: 2501 }, (_, i) => entry(i));
@@ -71,7 +100,9 @@ test('overlapping callbacks reserve at most four upload slots, then drain every 
 
 test('an unreadable file is reported without discarding other files in its batch', async () => {
     const bad = entry('unreadable');
-    bad.handle.getFile = async () => { throw new Error('Permission denied'); };
+    bad.handle.getFile = async () => {
+        throw new Error('Permission denied');
+    };
     const h = uploadHarness([entry(1), bad, entry(2)]);
     await h.state.processFiles();
     assert.equal(h.requests.length, 1);

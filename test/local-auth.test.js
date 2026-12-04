@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 // This suite only runs against an explicitly selected disposable database.
 const mongoUrl = process.env.EZBIDS_TEST_MONGO_URL;
 if (!mongoUrl) {
-    test('local authentication integration (set EZBIDS_TEST_MONGO_URL to run)', { skip: true }, () => {});
+    test('local authentication integration (set EZBIDS_TEST_MONGO_URL to run)', { skip: true }, () => undefined);
 } else {
     require('./disposable-mongo.cjs')(mongoUrl);
     let base;
@@ -21,7 +21,7 @@ if (!mongoUrl) {
     process.env.EZBIDS_TEST_WORKDIR = workdir;
     process.env.EZBIDS_TEST_KEY_DIR = path.join(workdir, 'keys');
     syncFs.mkdirSync(process.env.EZBIDS_TEST_KEY_DIR);
-    function generateFixtureKeys() {
+    const generateFixtureKeys = () => {
         const keys = crypto.generateKeyPairSync('rsa', {
             modulusLength: 2048,
             publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -32,7 +32,7 @@ if (!mongoUrl) {
         });
         syncFs.writeFileSync(path.join(process.env.EZBIDS_TEST_KEY_DIR, 'ezbids.pub'), keys.publicKey);
         return keys;
-    }
+    };
     const originalKeys = generateFixtureKeys();
     process.env.MONGO_CONNECTION_STRING = mongoUrl;
     delete process.env.EZBIDS_AUTH_MODE;
@@ -43,7 +43,7 @@ if (!mongoUrl) {
     const files = [];
     const password = 'a long test password 123';
     let alice, bob, aliceSession, bobSession;
-    async function request(path, { method = 'GET', cookie, body, headers = {} } = {}) {
+    const request = async (path, { method = 'GET', cookie, body, headers = {} } = {}) => {
         return fetch(base + path, {
             method,
             headers: {
@@ -53,9 +53,9 @@ if (!mongoUrl) {
             },
             ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
-    }
+    };
     const cookieOf = (res) => res.headers.get('set-cookie').split(';')[0];
-    async function register(email) {
+    const register = async (email) => {
         const response = await request('/auth/register', {
             method: 'POST',
             body: { email, displayName: 'Test user', password, role: 'admin' },
@@ -67,8 +67,8 @@ if (!mongoUrl) {
         assert.match(response.headers.get('set-cookie'), /HttpOnly/);
         assert.match(response.headers.get('set-cookie'), /SameSite=Lax/);
         return { cookie: cookieOf(response), user: data.user };
-    }
-    async function startFixtureApi() {
+    };
+    const startFixtureApi = async () => {
         serverOutput = '';
         server = spawn(
             process.execPath,
@@ -88,19 +88,21 @@ if (!mongoUrl) {
                 const match = serverOutput.match(/warehouse api service running on .*?:(\d+)/);
                 if (match) base = `http://127.0.0.1:${match[1]}`;
                 if (match && (await request('/health')).ok) return;
-            } catch {}
+            } catch {
+                // The server can start listening before its health endpoint is ready.
+            }
             if (server.exitCode !== null) throw new Error(serverOutput);
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
         throw new Error('API did not start: ' + serverOutput);
-    }
-    async function stopFixtureApi() {
+    };
+    const stopFixtureApi = async () => {
         if (server && server.exitCode === null) {
             const exited = once(server, 'exit');
             server.kill();
             await exited;
         }
-    }
+    };
     before(async () => {
         await new Promise((resolve, reject) => models.connect((err) => (err ? reject(err) : resolve())));
         await Promise.all([
@@ -282,11 +284,11 @@ if (!mongoUrl) {
             assert.equal(response.status, 200);
             assert.match(response.headers.get('content-type'), /^application\/json/);
             assert.deepEqual(await response.json(), finalized);
-            await models.ezBIDS.create({ _session_id: aliceSession._id, updated: { stale: true } });
+            await models.ezBIDS.create({ ['_session_id']: aliceSession._id, updated: { stale: true } });
             assert.deepEqual(await (await request(route, { cookie: alice.cookie })).json(), finalized);
         } finally {
             await fs.rm(finalizedPath, { force: true });
-            await models.ezBIDS.deleteMany({ _session_id: aliceSession._id });
+            await models.ezBIDS.deleteMany({ ['_session_id']: aliceSession._id });
         }
     });
     test('saved finalized metadata remains private from other accounts and guests', async () => {
@@ -308,7 +310,7 @@ if (!mongoUrl) {
         const finalizedPath = path.join(workdir, aliceSession._id, 'finalized.json');
         const legacy = { datasetDescription: { Name: 'Legacy edited dataset' } };
         assert.equal((await request(route, { cookie: alice.cookie })).status, 404);
-        await models.ezBIDS.create({ _session_id: aliceSession._id, updated: legacy });
+        await models.ezBIDS.create({ ['_session_id']: aliceSession._id, updated: legacy });
         try {
             const response = await request(route, { cookie: alice.cookie });
             assert.equal(response.status, 200);
@@ -317,7 +319,7 @@ if (!mongoUrl) {
             assert.equal((await request(route, { cookie: alice.cookie })).status, 500);
         } finally {
             await fs.rm(finalizedPath, { recursive: true, force: true });
-            await models.ezBIDS.deleteMany({ _session_id: aliceSession._id });
+            await models.ezBIDS.deleteMany({ ['_session_id']: aliceSession._id });
         }
     });
     test('downloads require the owner login and a token bound to the requested session', async () => {
@@ -472,7 +474,9 @@ if (!mongoUrl) {
                         ready = true;
                         break;
                     }
-                } catch {}
+                } catch {
+                    // The server can start listening before its health endpoint is ready.
+                }
                 await new Promise((resolve) => setTimeout(resolve, 100));
             }
             assert.ok(ready);
