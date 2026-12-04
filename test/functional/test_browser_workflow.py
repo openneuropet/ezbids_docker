@@ -1,4 +1,4 @@
-"""Opt-in tests of the containerized application, using only browser mutations."""
+"""Opt-in browser tests of the containerized application."""
 
 import http.server
 import json
@@ -122,11 +122,11 @@ class Browser:
 
         self.wait.until(option, message=f"Option {value!r} not found in {css}").click()
 
-    def fetch(self, path, *, download=False):
-        # Read-only evidence requests run in the browser with its actual cookies.
+    def fetch(self, path, *, download=False, json_body=None):
+        # Use the browser's actual cookies for evidence requests and fixture setup.
         result = self.driver.execute_async_script(
             """
-            const [base, path, download, done] = arguments;
+            const [base, path, download, body, done] = arguments;
             (async () => {
                 let url = base + path;
                 if (download) {
@@ -136,13 +136,18 @@ class Browser:
                     const token = await tokenResponse.text();
                     url = base + '/download/' + id + '/' + path + '?token=' + encodeURIComponent(token);
                 }
-                const response = await fetch(url, {credentials:'include'});
+                const options = body === null
+                    ? {credentials:'include'}
+                    : {credentials:'include', method:'POST', headers:{'Content-Type':'application/json'},
+                       body:JSON.stringify(body)};
+                const response = await fetch(url, options);
                 done({status:response.status, text:await response.text()});
             })().catch(error => done({error:String(error)}));
         """,
             self.config["api"],
             path,
             download,
+            json_body,
         )
         assert "error" not in result, result
         return result
@@ -155,9 +160,9 @@ class Browser:
 
     def register(self):
         email = f"browser-{uuid.uuid4().hex}@example.test"
-        password = f"Phantom-{uuid.uuid4().hex}"
+        password = f"Browser-{uuid.uuid4().hex}"
         self.driver.get(self.config["ui"] + "register")
-        self.fill(selector("register-name"), "Phantom functional test")
+        self.fill(selector("register-name"), "Browser functional test")
         self.fill(selector("register-email"), email)
         self.fill(selector("register-password"), password)
         self.fill(selector("register-confirm"), password)
@@ -166,13 +171,17 @@ class Browser:
         self.visible(selector("sessions-empty"))
         return email, password
 
+    def login(self, email, password):
+        self.fill(selector("login-email"), email)
+        self.fill(selector("login-password"), password)
+        self.click(selector("login-submit"))
+
 
 @pytest.fixture(scope="module")
 def config():
     required = (
         "EZBIDS_E2E_UI_URL",
         "EZBIDS_E2E_API_URL",
-        "EZBIDS_E2E_DATA",
         "EZBIDS_E2E_ARTIFACTS",
     )
     missing = [key for key in required if not os.environ.get(key)]
@@ -187,23 +196,26 @@ def config():
             "localhost",
             "127.0.0.1",
         ), url
-    data = Path(os.environ[required[2]]).expanduser().resolve(strict=True)
-    assert data.is_dir() and any(data.rglob("*")), "Empty upload fixture"
-    artifacts = Path(os.environ[required[3]]).resolve()
+    artifacts = Path(os.environ[required[2]]).resolve()
     artifacts.mkdir(parents=True, exist_ok=True)
+    return {
+        "ui": ui,
+        "api": api,
+        "artifacts": artifacts,
+        "timeout": int(os.environ.get("EZBIDS_E2E_TIMEOUT", "600")),
+    }
+
+
+@pytest.fixture(scope="module")
+def conversion_fixture():
+    data = Path(os.environ["EZBIDS_E2E_DATA"]).expanduser().resolve(strict=True)
+    assert data.is_dir() and any(data.rglob("*")), "Empty upload fixture"
     profile = load_profile(
         os.environ.get(
             "EZBIDS_E2E_PROFILE", Path(__file__).parent / "profiles/pet-phantom.json"
         )
     )
-    return {
-        "ui": ui,
-        "api": api,
-        "data": data,
-        "artifacts": artifacts,
-        "profile": profile,
-        "timeout": int(os.environ.get("EZBIDS_E2E_TIMEOUT", "600")),
-    }
+    return data, profile
 
 
 @pytest.fixture
@@ -322,10 +334,55 @@ def edit_metadata(browser, series):
     browser.wait.until(lambda _d: not dialog.is_displayed())
 
 
+def test_local_account_login_and_session_history(config, browser_factory):
+    owner = browser_factory("login-owner")
+    owner.driver.get(config["ui"] + "sessions")
+    owner.visible(selector("login-submit"))
+    assert owner.fetch("/sessions")["status"] == 401
+
+    email, password = owner.register()
+    assert email in owner.visible(selector("sessions-identity")).text
+    # An empty owned session exercises history without a conversion fixture.
+    created = owner.fetch("/session", json_body={})
+    assert created["status"] == 200, created
+    session_id = json.loads(created["text"])["_id"]
+    assert re.fullmatch(r"[a-f0-9]{24}", session_id)
+    session_path = "/session/" + session_id
+    own_session = f'{selector("sessions-open")}[data-session-id="{session_id}"]'
+
+    owner.driver.refresh()
+    assert email in owner.visible(selector("sessions-identity")).text
+    owner.visible(own_session)
+    owner.click(selector("sessions-logout"))
+    owner.visible(selector("login-submit"))
+    assert owner.fetch("/auth/me")["status"] == 401
+    assert owner.fetch(session_path)["status"] == 401
+
+    owner.login(email, "incorrect test password")
+    assert "Email or password is incorrect" in owner.visible(selector("auth-error")).text
+    assert owner.fetch("/auth/me")["status"] == 401
+    owner.login(email, password)
+    assert email in owner.visible(selector("sessions-identity")).text
+    owner.click(own_session)
+    owner.wait.until(lambda driver: urlparse(driver.current_url).fragment == session_id)
+    owner.step("upload")
+    assert "Uploading" in owner.visible(f'{selector("wizard-step")} h3').text
+    assert owner.fetch(session_path)["status"] == 200
+
+    stranger = browser_factory("login-other-account")
+    stranger.register()
+    assert not stranger.driver.find_elements(By.CSS_SELECTOR, own_session)
+    stranger.driver.get(config["ui"] + "convert#" + session_id)
+    stranger.visible(selector("sessions-empty"))
+    assert stranger.fetch(session_path)["status"] == 404
+
+
 @pytest.mark.parametrize("identity", ["guest", "account"])
-def test_upload_edit_finalize_validate_and_download(config, browser_factory, identity):
+def test_upload_edit_finalize_validate_and_download(
+    config, browser_factory, conversion_fixture, identity
+):
     browser = browser_factory(identity)
-    profile = config["profile"]
+    data, profile = conversion_fixture
     credentials = browser.register() if identity == "account" else None
     if credentials:
         browser.click(selector("sessions-new"))
@@ -335,7 +392,7 @@ def test_upload_edit_finalize_validate_and_download(config, browser_factory, ide
     # WebDriver sends a directory through the same file input used by Select Directory.
     browser.driver.find_element(
         By.CSS_SELECTOR, selector("upload-directory")
-    ).send_keys(str(config["data"]))
+    ).send_keys(str(data))
     browser.wait_for_conversion("upload-analysis-complete")
     session_id = browser.driver.current_url.split("#")[-1]
     assert re.fullmatch(r"[a-f0-9]{24}", session_id), browser.driver.current_url
@@ -487,9 +544,7 @@ def check_account_history(browser, browser_factory, credentials, session_id):
     browser.click(selector("wizard-my-sessions"))
     browser.visible(f'{selector("sessions-open")}[data-session-id="{session_id}"]')
     browser.click(selector("sessions-logout"))
-    browser.fill(selector("login-email"), credentials[0])
-    browser.fill(selector("login-password"), credentials[1])
-    browser.click(selector("login-submit"))
+    browser.login(*credentials)
     own_session = f'{selector("sessions-open")}[data-session-id="{session_id}"]'
     browser.visible(own_session)
     browser.click(own_session)

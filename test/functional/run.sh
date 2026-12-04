@@ -8,12 +8,15 @@ profile=${EZBIDS_E2E_PROFILE:-pet-phantom.json}
 artifacts=${EZBIDS_E2E_ARTIFACTS:-}
 python=${EZBIDS_E2E_PYTHON:-"$repo_root/test/.venv/bin/python"}
 wait_timeout=${EZBIDS_E2E_STARTUP_TIMEOUT:-180}
+auth_only=false
 
 usage() {
     cat <<'EOF'
 Usage: test/functional/run.sh --data DIRECTORY [--profile PROFILE.json] [--artifacts DIRECTORY]
+       test/functional/run.sh --auth-only [--artifacts DIRECTORY]
 
 Runs host Selenium pytest against fresh source images and isolated container data.
+--auth-only runs the local account workflow without the conversion handler or DICOMs.
 The data directory is read by the browser test and is never mounted into a container.
 Use EZBIDS_E2E_DATA, EZBIDS_E2E_PROFILE, EZBIDS_E2E_ARTIFACTS, EZBIDS_E2E_PYTHON,
 or EZBIDS_E2E_STARTUP_TIMEOUT to supply the corresponding defaults.
@@ -24,6 +27,7 @@ EOF
 
 while (($#)); do
     case $1 in
+        --auth-only) auth_only=true; shift ;;
         --data|--profile|--artifacts)
             if (($# < 2)); then echo "Missing value for $1" >&2; exit 2; fi
             case $1 in
@@ -37,10 +41,6 @@ while (($#)); do
     esac
 done
 
-if [[ -z $data || ! -d $data ]]; then
-    echo 'Provide an existing input directory with --data or EZBIDS_E2E_DATA.' >&2
-    exit 2
-fi
 if [[ ! -x $python ]]; then
     echo "Python interpreter not executable: $python (set EZBIDS_E2E_PYTHON)." >&2
     exit 2
@@ -49,13 +49,24 @@ if [[ ! $wait_timeout =~ ^[1-9][0-9]*$ ]]; then
     echo 'EZBIDS_E2E_STARTUP_TIMEOUT must be a positive integer.' >&2
     exit 2
 fi
-if [[ $profile != */* ]]; then profile="$repo_root/test/functional/profiles/$profile"; fi
-if [[ ! -f $profile ]]; then echo "Profile does not exist: $profile" >&2; exit 2; fi
-profile=$("$python" -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$profile")
+services=(api ui)
+test_path=test/functional/test_browser_workflow.py
+if [[ $auth_only == true ]]; then
+    test_path+=::test_local_account_login_and_session_history
+else
+    if [[ -z $data || ! -d $data ]]; then
+        echo 'Provide an existing input directory with --data or EZBIDS_E2E_DATA.' >&2
+        exit 2
+    fi
+    if [[ $profile != */* ]]; then profile="$repo_root/test/functional/profiles/$profile"; fi
+    if [[ ! -f $profile ]]; then echo "Profile does not exist: $profile" >&2; exit 2; fi
+    profile=$("$python" -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$profile")
+    data=$(cd -- "$data" && pwd)
+    services+=(handler)
+fi
 command -v docker >/dev/null
 docker compose version >/dev/null
 docker info >/dev/null
-data=$(cd -- "$data" && pwd)
 run_dir=$(mktemp -d /tmp/ezbids-e2e.XXXXXXXX)
 run_id=$(basename "$run_dir" | tr '[:upper:].' '[:lower:]-')
 artifacts=${artifacts:-"/tmp/$run_id-artifacts"}
@@ -66,6 +77,8 @@ export EZBIDS_E2E_BUILD_CONTEXT="$run_dir/source"
 export EZBIDS_E2E_API_IMAGE="$run_id:api"
 export EZBIDS_E2E_HANDLER_IMAGE="$run_id:handler"
 export EZBIDS_E2E_UI_IMAGE="$run_id:ui"
+images=()
+for service in "${services[@]}"; do images+=("$run_id:$service"); done
 compose=(docker compose --env-file /dev/null --project-name "$run_id" --project-directory "$repo_root" -f "$repo_root/test/functional/compose.yml")
 compose_ready=false
 
@@ -80,7 +93,7 @@ cleanup() {
         "${compose[@]}" down --volumes --remove-orphans --timeout 15 >"$artifacts/teardown.log" 2>&1
         down_result=$?
     fi
-    docker image rm "$EZBIDS_E2E_API_IMAGE" "$EZBIDS_E2E_HANDLER_IMAGE" "$EZBIDS_E2E_UI_IMAGE" >>"$artifacts/teardown.log" 2>&1
+    docker image rm "${images[@]}" >>"$artifacts/teardown.log" 2>&1
     rm -rf -- "$run_dir"
     if ((result == 0 && down_result != 0)); then result=$down_result; fi
     echo "Functional-test artifacts: $artifacts"
@@ -214,8 +227,8 @@ DOCKER
 
 "${compose[@]}" config >"$artifacts/compose.yml"
 compose_ready=true
-"${compose[@]}" build --pull=false 2>&1 | tee "$artifacts/build.log"
-"${compose[@]}" up --detach --no-build --pull never --wait --wait-timeout "$wait_timeout" 2>&1 | tee "$artifacts/startup.log"
+"${compose[@]}" build --pull=false "${services[@]}" 2>&1 | tee "$artifacts/build.log"
+"${compose[@]}" up --detach --no-build --pull never --wait --wait-timeout "$wait_timeout" "${services[@]}" 2>&1 | tee "$artifacts/startup.log"
 
 "$python" - "$EZBIDS_E2E_API_URL/health" "$EZBIDS_E2E_UI_URL" <<'PY'
 import sys
@@ -236,5 +249,5 @@ for arg in shlex.split(os.environ.get('EZBIDS_E2E_PYTEST_ARGS', '')):
     sys.stdout.write(arg + '\0')
 PY
 )
-"$python" -m pytest -v -s test/functional/test_browser_workflow.py \
+"$python" -m pytest -v -s "$test_path" \
     --junitxml="$artifacts/junit.xml" "${pytest_args[@]}" 2>&1 | tee "$artifacts/pytest.log"

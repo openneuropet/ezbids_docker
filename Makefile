@@ -1,4 +1,4 @@
-.PHONY: gettestdata clean-testdata setup-test test-upload test-functional clean-test format-md
+.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test format-md
 
 # Create test_data directory if it doesn't exist
 test/test_data:
@@ -25,6 +25,9 @@ test-upload: setup-test
 # Full browser workflow against an isolated container stack (see test/functional/README.md).
 test-functional:
 	test/functional/run.sh
+
+test-login:
+	test/functional/run.sh --auth-only
 
 # Clean test environment
 clean-test:

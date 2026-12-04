@@ -10,6 +10,17 @@ Passing requires a recognized validator JSON report with zero errors, the expect
 and the metadata values actually saved in their JSON sidecars. A finished conversion or an empty dataset cannot pass.
 Validator warnings are permitted, matching the application's current `--ignoreWarnings` invocation.
 
+## Login and private session history
+
+After installing the test dependencies with `make setup-test`, run `make test-login` to test registration,
+incorrect and correct passwords, login persistence after refresh, logout, and private session history in
+Chrome. The test creates an empty session through the API and checks that its owner can reopen it from
+**My sessions** and a second account cannot open it by URL.
+
+The login test uses disposable UI, API, and MongoDB containers. It needs the local API and UI base images
+and `mongo:4.4.15`, but requires no conversion handler or DICOM fixture. The full browser suite also runs
+this test.
+
 ## Run
 
 Install Docker with Compose v2 (`up --wait` support), Chrome or Chromium, and the Python test dependencies:
