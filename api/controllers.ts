@@ -1,14 +1,13 @@
+import { storeUploads } from './upload-paths';
 import * as express from 'express';
 import { Request } from 'express-jwt';
 import { JwtPayload } from 'jsonwebtoken';
-import { signJWT, validateWithJWTConfig, verifyJWT } from './auth';
+import { signJWT, validateWithJWTConfig, verifyJWT, principalId, validateLocalSession } from './auth';
 import { EzBIDSAuthRequestObject, HTTP_STATUS, validateUserCanAccessSession } from './controllers.utils';
 import multer = require('multer');
 import path = require('path');
 import fs = require('fs');
-import mkdirp = require('mkdirp');
 import archiver = require('archiver');
-import async = require('async');
 
 import config = require('./config');
 import models = require('./models');
@@ -17,6 +16,19 @@ console.debug(config.multer);
 const upload = multer(config.multer);
 
 const router = express.Router();
+router.use('/auth', require('./auth.routes'));
+router.get('/sessions', (req, res, next) => config.authMode === 'local' ? validateLocalSession(req, res, next) : next(), async (req: Request, res, next) => {
+    if (config.authMode !== 'local') return res.status(404).json({ message: 'Not available' });
+    try {
+        const before = req.query.before;
+        if (before && (typeof before !== 'string' || !/^[a-f0-9]{24}$/i.test(before))) {
+            return res.status(400).json({ message: 'Invalid session cursor' });
+        }
+        const sessions = await models.Session.find({ ownerPrincipalId: principalId(req), ...(before ? { _id: { $lt: before } } : {}) })
+            .select('_id create_date update_date status status_msg').sort({ _id: -1 }).limit(50).lean();
+        res.json(sessions);
+    } catch (err) { next(err); }
+});
 /**
  * @swagger
  * paths:
@@ -68,22 +80,15 @@ router.get('/health', (req, res) => {
 /**
  * @swagger
  * paths:
- *   /session/{session_id}:
+ *   /session:
  *     post:
- *       summary: Post a session by its ID
- *       description: This endpoint retrieves a session by its `session_id`.
+ *       summary: Create a session
+ *       description: Creates a session owned by the authenticated user.
  *       tags:
  *         - Session
- *       parameters:
- *         - in: path
- *           name: session_id
- *           schema:
- *             type: string
- *           required: true
- *           description: The session ID to retrieve
  *       responses:
  *         200:
- *           description: Returns the requested session
+ *           description: Returns the created session
  *           content:
  *             application/json:
  *               schema:
@@ -94,18 +99,16 @@ router.get('/health', (req, res) => {
  *           description: Session not found
  *         500:
  *           description: Server error
- *
- * components:
- *   schemas:
- *    Session: $ref: '#/components/schemas/Session'
  */
 router.post('/session', validateWithJWTConfig(), (req: Request, res: express.Response, next) => {
     req.body.status = 'created';
-    req.body.request_headers = req.headers;
+    req.body.request_headers = { 'user-agent': req.headers['user-agent'] };
 
     const session = new models.Session({
-        ...req.body,
-        ownerId: req.auth.sub,
+        status: 'created',
+        request_headers: req.body.request_headers,
+        ownerId: config.authMode === 'local' ? undefined : req.auth.sub,
+        ownerPrincipalId: principalId(req),
         allowedUsers: [],
     });
     session
@@ -123,7 +126,7 @@ router.post('/session', validateWithJWTConfig(), (req: Request, res: express.Res
 /**
  * @swagger
  * paths:
- *  /session/{session_id}
+ *  /session/{session_id}:
  *      patch:
  *          summary: Update users that can access a session
  *          description: This endpoint updates the users for a session
@@ -156,6 +159,7 @@ router.patch(
     validateUserCanAccessSession(true),
     (req: EzBIDSAuthRequestObject, res, next) => {
         const session = req.ezBIDS.session;
+        if (config.authMode === 'local') return res.status(403).json({ message: 'Session sharing is not enabled' });
         session.allowedUsers = req.body.allowedUsers;
         return session
             .save()
@@ -436,23 +440,20 @@ router.get(
     validateUserCanAccessSession(false),
     (req: EzBIDSAuthRequestObject, res, next) => {
         const session = req.ezBIDS.session;
-
-        models.ezBIDS
-            .findOne({ _session_id: session._id })
-            .then((ezBIDS) => {
-                if (!ezBIDS) {
-                    return res
-                        .status(HTTP_STATUS.NOT_FOUND)
-                        .json({ message: 'no such session or ezBIDS not finalized' });
-                }
-
-                if (!ezBIDS.updated) {
-                    return res.status(HTTP_STATUS.NOT_FOUND).json({ message: 'not yet finalized' });
-                }
-
-                return res.status(HTTP_STATUS.OK).json(ezBIDS.updated);
-            })
-            .catch((err) => next(err));
+        const finalizedPath = path.resolve(config.workdir, String(session._id), 'finalized.json');
+        res.sendFile(finalizedPath, (err: NodeJS.ErrnoException) => {
+            if (!err) return;
+            if (err.code !== 'ENOENT') return next(err);
+            models.ezBIDS
+                .findOne({ _session_id: session._id })
+                .then((ezBIDS) => {
+                    if (!ezBIDS?.updated) {
+                        return res.status(HTTP_STATUS.NOT_FOUND).json({ message: 'not yet finalized' });
+                    }
+                    return res.status(HTTP_STATUS.OK).json(ezBIDS.updated);
+                })
+                .catch((error) => next(error));
+        });
     }
 );
 
@@ -472,7 +473,10 @@ router.get(
 );
 
 //let user download files within session (like the .png image generated by analyzer)
-router.get('/download/:session_id/*', (req, res, next) => {
+router.get('/download/:session_id/*',
+    (req, res, next) => config.authMode === 'local' ? validateWithJWTConfig()(req, res, next) : next(),
+    (req, res, next) => config.authMode === 'local' ? validateUserCanAccessSession(false)(req as unknown as EzBIDSAuthRequestObject, res, next) : next(),
+    (req, res, next) => {
     const jwt = req?.query?.token as string;
     if (!jwt) {
         res.sendStatus(HTTP_STATUS.BAD_REQUEST);
@@ -482,7 +486,7 @@ router.get('/download/:session_id/*', (req, res, next) => {
     let validJWTPayload;
     try {
         validJWTPayload = verifyJWT(jwt) as JwtPayload;
-        if (validJWTPayload === undefined) throw new Error('invalid - did not receive a jwt to verify');
+        if (!validJWTPayload || validJWTPayload.sessionId !== req.params.session_id) throw new Error('invalid - did not receive a jwt to verify');
     } catch (e) {
         res.sendStatus(HTTP_STATUS.UNAUTHORIZED);
         return;
@@ -490,11 +494,12 @@ router.get('/download/:session_id/*', (req, res, next) => {
 
     models.Session.findById(validJWTPayload?.sessionId)
         .then((session) => {
+            if (!session) return res.sendStatus(404);
             const basepath = config.workdir + '/' + session._id;
 
             //validate path so it will be inside the basepath
             const fullpath = path.resolve(basepath + '/' + req.params[0]);
-            if (!fullpath.startsWith(basepath)) return next('invalid path');
+            if (fullpath !== basepath && !fullpath.startsWith(basepath + path.sep)) return next('invalid path');
 
             //TODO - if requested path is a file, thenstream
             const stats = fs.lstatSync(fullpath);
@@ -565,41 +570,12 @@ router.post(
     validateUserCanAccessSession(false),
     upload.any(),
     (req: any, res, next) => {
-        const session = req.ezBIDS.session;
-
-        //when a single file is uploaded paths becomes just a string. convert it to an array of 1
-        let paths = req.body.paths;
-        if (!Array.isArray(paths)) paths = [paths];
-        //same for mtimes
-        let mtimes = req.body.mtimes;
-        if (!Array.isArray(mtimes)) mtimes = [mtimes];
-
-        let idx = -1;
-        async.eachSeries(
-            req.files,
-            (file: any, nextFile) => {
-                idx++;
-                const srcPath = file.path;
-                const dirtyPath = `${config.workdir}/${session._id}/${paths[idx]}`;
-                const destPath = path.resolve(dirtyPath);
-                const mtime = mtimes[idx] / 1000; //browser uses msec.. filesystem uses sec since epoch
-
-                if (!destPath.startsWith(config.workdir)) {
-                    return nextFile(new Error(`invalid path: ${destPath}`));
-                }
-                const destdir = path.dirname(destPath);
-
-                //move the file over to workdir
-                mkdirp.sync(destdir);
-                fs.renameSync(srcPath, destPath);
-                if (mtime) fs.utimesSync(destPath, mtime, mtime);
-                return nextFile();
-            },
-            (err) => {
-                if (err) return next(err);
-                return res.send('ok');
-            }
-        );
+        try {
+            storeUploads(config.workdir, String(req.ezBIDS.session._id), req.files, req.body.paths, req.body.mtimes);
+            return res.send('ok');
+        } catch (error) {
+            return next(error);
+        }
     }
 );
 

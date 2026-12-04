@@ -21,31 +21,11 @@ from utilities import (
     upload_files,
     create_session,
     get_session_status,
+    http_session,
 )
 
 # Configuration
 test_data = {"FlatFolderMixed": pathlib.Path("test_data/mixed_dicoms").resolve()}
-
-# Get the hostname for testing
-hostname = gethostname()
-
-# Configure test hosts based on environment
-test_hosts = {
-    "localhost": {
-        "url": "http://localhost:3000",
-        "api": "http://localhost:8082",
-        "use_nginx": False,
-    },
-    hostname: {
-        "url": f"https://{hostname}/ezbids/",
-        "api": f"https://{hostname}/api/",
-        "use_nginx": True,
-    },
-}
-
-# For remote testing, we need to use the same hostname for both frontend and API
-# to avoid CORS issues. This will be the hostname that's accessible from your browser.
-REMOTE_HOST = "localhost"  # Change this to your server's public hostname if needed
 
 # Disable SSL verification for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -54,22 +34,40 @@ requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 @pytest.fixture(scope="module")
 def active_host():
     """Find an active ezBIDS instance to test against."""
-    urls_to_test = {}
-    for host, host_data in test_hosts.items():
+    explicit_ui = os.environ.get("EZBIDS_TEST_UI_URL")
+    explicit_api = os.environ.get("EZBIDS_TEST_API_URL")
+    if bool(explicit_ui) != bool(explicit_api):
+        pytest.fail("Set both EZBIDS_TEST_UI_URL and EZBIDS_TEST_API_URL.")
+
+    ci = os.environ.get("CI") == "true"
+    use_nginx = os.environ.get("BRAINLIFE_USE_NGINX") == "true"
+    server = os.environ.get("SERVER_NAME") or ("localhost" if ci else gethostname())
+    http_hosts = ("http://localhost:3000/ezbids/", "http://localhost:8082")
+    https_hosts = (f"https://{server}/ezbids/", f"https://{server}/api")
+    if explicit_ui:
+        targets = [(explicit_ui, explicit_api)]
+    elif use_nginx:
+        targets = [https_hosts]
+    else:
+        targets = [http_hosts] if ci else [http_hosts, https_hosts]
+
+    failures = []
+    for ui, api in targets:
         try:
-            endpoint_status = requests.get(
-                host_data.get("url"), verify=False, timeout=2
-            ).status_code
-            if endpoint_status == 200:
-                urls_to_test[host] = host_data
-        except (ConnectionRefusedError, requests.exceptions.ConnectionError):
-            pass
+            for url in (ui, f"{api.rstrip('/')}/health"):
+                response = requests.get(url, verify=False, timeout=2)
+                if response.status_code != 200:
+                    failures.append(f"{url} returned HTTP {response.status_code}")
+                    break
+            else:
+                return {"url": ui, "api": api}
+        except requests.exceptions.RequestException as error:
+            failures.append(str(error))
 
-    if len(urls_to_test) < 1:
-        pytest.skip("No active ezBIDS instances found")
-
-    # Return the first available host
-    return next(iter(urls_to_test.values()))
+    message = "No active ezBIDS instances found. " + " | ".join(failures)
+    if ci or use_nginx or explicit_ui:
+        pytest.fail(message)
+    pytest.skip(message)
 
 
 @pytest.fixture(scope="function")
@@ -116,6 +114,15 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
     print("\nOpening browser to view progress...")
     sys.stdout.flush()
     web_driver.get(host_url)
+    # The API client created this guest session. Give the test browser the same
+    # identity before asking it to open the session URL.
+    for cookie in http_session(api_url).cookies:
+        browser_cookie = {'name': cookie.name, 'value': cookie.value,
+                          'path': cookie.path or '/', 'secure': cookie.secure,
+                          'httpOnly': cookie.has_nonstandard_attr('HttpOnly')}
+        if cookie.expires is not None:
+            browser_cookie['expiry'] = int(cookie.expires)
+        web_driver.add_cookie(browser_cookie)
 
     # Test initial page load and get started button
     get_started_button = WebDriverWait(web_driver, 10).until(
@@ -124,10 +131,7 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
     get_started_button.click()
 
     # Navigate to specific session
-    if "/ezbids/" in host_url:
-        session_url = f"{host_url}/convert#{session_id}"
-    else:
-        session_url = f"{host_url}/ezbids/convert#{session_id}"
+    session_url = f"{host_url.rstrip('/')}/convert#{session_id}"
 
     # Use print with flush=True to ensure output is visible even with pytest
     print("\n" + "=" * 80, flush=True)
@@ -152,7 +156,7 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
             f"Uploading batch {i//batch_size + 1}/{(len(files_to_upload) + batch_size - 1)//batch_size} ({len(batch)} files)"
         )
         sys.stdout.flush()
-        upload_files(session_id, batch, api_url)
+        upload_files(session_id, batch, api_url, root_dir=local_test_data_path)
 
     # Mark upload as complete
     print("Marking upload as complete...")

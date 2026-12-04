@@ -52,15 +52,30 @@
                 </el-tooltip>
             </div>
 
+            <router-link
+                v-if="authState.config.mode === 'local' && authState.user"
+                data-testid="wizard-my-sessions"
+                to="/sessions"
+                >My sessions</router-link
+            >
+            <router-link
+                v-if="authState.config.mode === 'local' && !authState.user"
+                data-testid="wizard-login"
+                to="/login"
+                >Log in / Register</router-link
+            >
             <ManageUsersDialog v-if="hasAuth"></ManageUsersDialog>
 
-            <div style="width: 135px; padding: 0 10px">
-                <el-button style="color: black; width: 100%; font-family: inherit" @click="handleSignout"
+            <div v-if="authState.config.mode !== 'local' || authState.user" style="width: 135px; padding: 0 10px">
+                <el-button
+                    data-testid="wizard-signout"
+                    style="color: black; width: 100%; font-family: inherit"
+                    @click="handleSignout"
                     >Signout</el-button
                 >
             </div>
         </aside>
-        <section>
+        <section data-testid="wizard-step" :data-step="page">
             <Upload v-if="page === 'upload'" ref="upload" />
             <Description v-if="page === 'description'" ref="description" />
             <Subject v-if="page === 'subject'" ref="subject" />
@@ -80,11 +95,11 @@
 
             <br />
             <div v-if="session" class="page-action">
-                <el-button v-if="backLabel" :type="backButtonType" @click="back">
+                <el-button v-if="backLabel" data-testid="wizard-back" :type="backButtonType" @click="back">
                     <font-awesome-icon :icon="['fas', 'angle-left']" />
                     {{ backLabel }}
                 </el-button>
-                <el-button v-if="nextLabel" type="primary" style="float: right" @click="next">
+                <el-button v-if="nextLabel" data-testid="wizard-next" type="primary" style="float: right" @click="next">
                     {{ nextLabel }}
                     <font-awesome-icon :icon="['fas', 'angle-right']" />
                 </el-button>
@@ -111,6 +126,7 @@ import Feedback from './Feedback.vue';
 import ManageUsersDialog from './components/dialogs/ManageUsersDialog.vue';
 import { IObject } from './store';
 import { hasAuth, createEventsTSV } from './lib';
+import { authState, logout } from './auth';
 
 //https://github.com/element-plus/element-plus/issues/436#issuecomment-961386582
 import { ElNotification } from 'element-plus';
@@ -139,6 +155,8 @@ export default defineComponent({
 
     data() {
         return {
+            authState,
+            pollTimer: undefined as number | undefined,
             //page order
             pages: [
                 'upload',
@@ -201,13 +219,19 @@ export default defineComponent({
     async created() {
         this.$store.commit('reset');
         if (location.hash) {
-            await this.$store.dispatch('reload', location.hash.substring(1));
+            try {
+                await this.$store.dispatch('reload', location.hash.substring(1));
+            } catch {
+                this.$store.commit('reset');
+                await this.$router.replace(authState.config.mode === 'local' ? '/sessions' : '/');
+                return;
+            }
             this.mapObjects();
             this.$store.commit('organizeObjects');
-            this.$store.dispatch('loadDefaceStatus');
+            if (this.session?.pre_finish_date) this.$store.dispatch('loadDefaceStatus');
         }
 
-        window.setInterval(async () => {
+        this.pollTimer = window.setInterval(async () => {
             if (this.session) {
                 switch (this.session.status) {
                     case 'analyzed':
@@ -228,6 +252,10 @@ export default defineComponent({
                 }
             }
         }, 5000);
+    },
+
+    beforeUnmount() {
+        window.clearInterval(this.pollTimer);
     },
 
     methods: {
@@ -342,7 +370,12 @@ export default defineComponent({
 
             o._entities = e;
         },
-        handleSignout() {
+        async handleSignout() {
+            if (authState.config.mode === 'local') {
+                await logout();
+                window.location.assign('/ezbids/login');
+                return;
+            }
             document.location.href = this.config.authSignOut;
         },
     },

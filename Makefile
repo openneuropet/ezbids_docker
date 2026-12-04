@@ -1,4 +1,4 @@
-.PHONY: gettestdata clean-testdata setup-test test-upload clean-test format-md
+.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test format-md
 
 # Create test_data directory if it doesn't exist
 test/test_data:
@@ -15,12 +15,18 @@ clean-testdata:
 
 # Test environment setup
 setup-test:
-	cd test && uv venv .venv
-	cd test && uv pip install -e .
+	cd test && uv sync --locked
 
 # Run upload test
 test-upload: setup-test
-	cd test && uv run pytest upload_flat_folder_of_dicoms.py -v -s
+	cd test && uv run --no-sync python -m pytest upload_flat_folder_of_dicoms.py -v -s
+
+# Full browser workflow against an isolated container stack (see test/functional/README.md).
+test-functional:
+	test/functional/run.sh
+
+test-login:
+	test/functional/run.sh --auth-only
 
 # Clean test environment
 clean-test:

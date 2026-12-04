@@ -13,7 +13,8 @@ on:
 
 jobs:
   Test-Apptainer-Local-Uploads-and-Build:
-    runs-on: ubuntu-latest
+    # Keep the runner version used before the ubuntu-latest migration to 26.04.
+    runs-on: ubuntu-24.04
     if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
     
     env:
@@ -75,7 +76,7 @@ jobs:
 
       - name: Run Apptainer Image
         run: |
-          apptainer instance start --fakeroot --writable-tmpfs --cleanenv --no-home ezbids-everything.sif ezbids-everything
+          apptainer instance run --fakeroot --writable-tmpfs --cleanenv --no-home ezbids-everything.sif ezbids-everything
 
       - name: Install uv
         run: |
@@ -85,13 +86,11 @@ jobs:
       - name: Verify uv installation
         run: uv --version
 
-      - name: Verify Apptainer image is running
+      - name: Wait for the Apptainer API to be ready
         run: |
-          apptainer instance list | grep ezbids-everything
-          if [ $? -ne 0 ]; then
-            echo "Apptainer image is not running"
-            exit 1
-          fi
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 30 --retry-connrefused --retry-delay 2 --retry-max-time 60 --max-time 2 \
+            http://127.0.0.1:8082/health
 
       - name: Run upload test
         run: |
