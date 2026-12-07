@@ -28,12 +28,12 @@ const methods = metadataFormMethods();
 
 function saveMetadata(formData, definitions) {
     const original = { Manufacturer: 'fixture scanner', ExistingField: 'preserved' };
-    const selected = { series_idx: 0, items: [{ name: 'json', sidecar_json: JSON.stringify(original) }] };
-    const other = { series_idx: 1, items: [{ name: 'json', sidecar_json: JSON.stringify(original) }] };
+    const selected = { ['series_idx']: 0, items: [{ name: 'json', ['sidecar_json']: JSON.stringify(original) }] };
+    const other = { ['series_idx']: 1, items: [{ name: 'json', ['sidecar_json']: JSON.stringify(original) }] };
     methods.createJSONOutput.call({
         formData,
         fields: { required: definitions },
-        ss: { series_idx: 0 },
+        ss: { ['series_idx']: 0 },
         ezbids: { objects: [selected, other] },
         parseArrayValues: methods.parseArrayValues,
     });

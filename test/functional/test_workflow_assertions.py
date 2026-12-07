@@ -4,7 +4,6 @@ import struct
 import zipfile
 
 import pytest
-
 from workflow import inspect_download, load_profile, validator_errors
 
 

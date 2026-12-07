@@ -1,13 +1,14 @@
+#!/usr/bin/env python3
+
 import os
 import pathlib
 import sys
 import time
-import pytest
 from socket import gethostname
 
+import pytest
 import requests
 from selenium import webdriver
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -15,13 +16,12 @@ from urllib3.exceptions import InsecureRequestWarning
 
 # Add the test directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from browser import check_text_on_page, find_and_click_button, generate_css_selector
 from utilities import (
-    mark_upload_complete,
-    upload_files,
     create_session,
     get_session_status,
     http_session,
+    mark_upload_complete,
+    upload_files,
 )
 
 # Configuration
@@ -117,11 +117,15 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
     # The API client created this guest session. Give the test browser the same
     # identity before asking it to open the session URL.
     for cookie in http_session(api_url).cookies:
-        browser_cookie = {'name': cookie.name, 'value': cookie.value,
-                          'path': cookie.path or '/', 'secure': cookie.secure,
-                          'httpOnly': cookie.has_nonstandard_attr('HttpOnly')}
+        browser_cookie = {
+            "name": cookie.name,
+            "value": cookie.value,
+            "path": cookie.path or "/",
+            "secure": cookie.secure,
+            "httpOnly": cookie.has_nonstandard_attr("HttpOnly"),
+        }
         if cookie.expires is not None:
-            browser_cookie['expiry'] = int(cookie.expires)
+            browser_cookie["expiry"] = int(cookie.expires)
         web_driver.add_cookie(browser_cookie)
 
     # Test initial page load and get started button
@@ -153,7 +157,7 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
     for i in range(0, len(files_to_upload), batch_size):
         batch = files_to_upload[i : i + batch_size]
         print(
-            f"Uploading batch {i//batch_size + 1}/{(len(files_to_upload) + batch_size - 1)//batch_size} ({len(batch)} files)"
+            f"Uploading batch {i // batch_size + 1}/{(len(files_to_upload) + batch_size - 1) // batch_size} ({len(batch)} files)"
         )
         sys.stdout.flush()
         upload_files(session_id, batch, api_url, root_dir=local_test_data_path)
@@ -208,7 +212,7 @@ def test_upload_flat_folder_of_dicoms(active_host, web_driver, session):
 
     # Individual assertions for each step
     assert steps.get("uploaded"), "Upload step failed - status 'uploaded' not reached"
-    assert steps.get(
-        "preprocessing"
-    ), "Preprocessing step failed - status 'preprocessing' not reached"
+    assert steps.get("preprocessing"), (
+        "Preprocessing step failed - status 'preprocessing' not reached"
+    )
     assert steps.get("analyzed"), "Analysis step failed - status 'analyzed' not reached"

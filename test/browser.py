@@ -1,15 +1,10 @@
-import os
-import pathlib
 import sys
 import time
-from socket import gethostname
 
 import requests
-from selenium import webdriver
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 from urllib3.exceptions import InsecureRequestWarning
 
 # Disable SSL verification for self-signed certificates
@@ -88,7 +83,8 @@ def check_text_on_page(driver, target_text, timeout=40, check_interval=2):
                     print(f"Size: width={size['width']}, height={size['height']}")
                     sys.stdout.flush()
                     break
-            except:
+            except WebDriverException as error:
+                print(f"Skipping an unavailable element: {error}")
                 continue
 
         if not result["found"]:
@@ -150,11 +146,11 @@ def generate_css_selector(driver, element):
             siblings = driver.find_elements(By.XPATH, f"//{tag_name}")
             for i, sibling in enumerate(siblings):
                 if sibling == element:
-                    selector += f":nth-of-type({i+1})"
+                    selector += f":nth-of-type({i + 1})"
                     break
 
         return selector
-    except:
+    except WebDriverException:
         # Fallback to a simple tag selector
         return element.tag_name
 
@@ -201,8 +197,8 @@ def find_and_click_button(driver, button_text, timeout=30, check_interval=0.5):
 
             # Wait for the page to load after clicking
             time.sleep(5)
-        except Exception as e:
-            print(f"✗ CSS selector approach failed: {str(e)}")
+        except WebDriverException as e:
+            print(f"✗ CSS selector approach failed: {e!s}")
 
     # Approach 2: Try using JavaScript
     if not success:
@@ -216,8 +212,8 @@ def find_and_click_button(driver, button_text, timeout=30, check_interval=0.5):
 
             # Wait for the page to load after clicking
             time.sleep(5)
-        except Exception as js_error:
-            print(f"✗ JavaScript approach failed: {str(js_error)}")
+        except WebDriverException as js_error:
+            print(f"✗ JavaScript approach failed: {js_error!s}")
 
     # Approach 3: Try using pixel coordinates as a last resort
     if not success:
@@ -245,8 +241,8 @@ def find_and_click_button(driver, button_text, timeout=30, check_interval=0.5):
 
             # Wait for the page to load after clicking
             time.sleep(5)
-        except Exception as coord_error:
-            print(f"✗ Coordinate approach failed: {str(coord_error)}")
+        except WebDriverException as coord_error:
+            print(f"✗ Coordinate approach failed: {coord_error!s}")
 
     if not success:
         print(f"\n✗ All methods to click the '{button_text}' button failed!")

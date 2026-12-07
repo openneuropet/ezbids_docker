@@ -47,7 +47,8 @@ def load_profile(path):
 def validator_errors(report):
     """Fail closed for both validator generations shipped in ezBIDS images."""
     if not isinstance(report, dict) or not isinstance(report.get("issues"), dict):
-        raise AssertionError("Validator report has no recognized issues object")
+        # Report malformed validator output as a failed workflow assertion.
+        raise AssertionError("Validator report has no recognized issues object")  # noqa: TRY004
     issues = report["issues"]
     if "issues" in issues:
         records = issues["issues"]
@@ -108,20 +109,20 @@ def inspect_nifti(archive, image):
                 datatype, bitpix = struct.unpack_from(endian + "2h", header, 70)
                 offset = struct.unpack_from(endian + "f", header, 108)[0]
             else:
-                assert (
-                    header[4:12] == b"n+2\0\r\n\x1a\n"
-                ), f"Invalid NIfTI magic: {image}"
+                assert header[4:12] == b"n+2\0\r\n\x1a\n", (
+                    f"Invalid NIfTI magic: {image}"
+                )
                 dimensions = struct.unpack_from(endian + "8q", header, 16)
                 datatype, bitpix = struct.unpack_from(endian + "2h", header, 12)
                 offset = struct.unpack_from(endian + "q", header, 168)[0]
             assert 1 <= dimensions[0] <= 7, f"Invalid NIfTI dimension count: {image}"
             shape = dimensions[1 : dimensions[0] + 1]
-            assert all(
-                length > 0 for length in shape
-            ), f"Invalid NIfTI dimensions: {image}"
-            assert (
-                bits_per_voxel.get(datatype) == bitpix
-            ), f"Invalid NIfTI datatype/bitpix: {image}"
+            assert all(length > 0 for length in shape), (
+                f"Invalid NIfTI dimensions: {image}"
+            )
+            assert bits_per_voxel.get(datatype) == bitpix, (
+                f"Invalid NIfTI datatype/bitpix: {image}"
+            )
             assert (
                 math.isfinite(offset) and offset >= size + 4 and int(offset) == offset
             ), f"Invalid NIfTI voxel offset: {image}"
@@ -166,16 +167,16 @@ def inspect_download(archive_path, profile):
             sessions = [
                 part[4:] for part in parts if re.fullmatch(r"ses-[a-zA-Z0-9]+", part)
             ]
-            assert (
-                len(subjects) == 1 and len(sessions) <= 1
-            ), f"Invalid subject/session path: {image}"
+            assert len(subjects) == 1 and len(sessions) <= 1, (
+                f"Invalid subject/session path: {image}"
+            )
             actual_sessions.add((subjects[0], sessions[0] if sessions else ""))
             inspect_nifti(archive, image)
             stem = image[:-7] if image.endswith(".nii.gz") else image[:-4]
             sidecars.append(json.loads(archive.read(stem + ".json")))
-        assert (
-            actual_sessions == expected_sessions
-        ), f"Downloaded subject/session labels {actual_sessions} do not match {expected_sessions}"
+        assert actual_sessions == expected_sessions, (
+            f"Downloaded subject/session labels {actual_sessions} do not match {expected_sessions}"
+        )
         for series in profile["series"]:
             expected = {
                 key: metadata_value(value)
@@ -184,5 +185,7 @@ def inspect_download(archive_path, profile):
             assert any(
                 all(sidecar.get(key) == value for key, value in expected.items())
                 for sidecar in sidecars
-            ), f"No downloaded sidecar preserved metadata for {series['description']}: {expected}"
+            ), (
+                f"No downloaded sidecar preserved metadata for {series['description']}: {expected}"
+            )
         return images

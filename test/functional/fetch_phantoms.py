@@ -2,20 +2,20 @@
 
 import argparse
 import hashlib
-from pathlib import Path
 import shutil
 import stat
 import sys
 import tempfile
 import urllib.request
 import zipfile
+from pathlib import Path
 
 URL = "https://openneuropet.s3.amazonaws.com/US-sourced-OpenNeuroPET-Phantoms.zip"
 ARCHIVE_NAME = "US-sourced-OpenNeuroPET-Phantoms.zip"
 ARCHIVE_BYTES = 115449025
 ARCHIVE_SHA256 = "85dc5d2e962f8dc0ee7e476812cd40d25990cbf277cf46dedcaf0979d3697851"
 SERIES_PREFIX = (
-    "OpenNeuroPET-Phantoms/sourcedata/" "GeneralElectricAdvance-NIMH/2d_unif_lt_ramp/"
+    "OpenNeuroPET-Phantoms/sourcedata/GeneralElectricAdvance-NIMH/2d_unif_lt_ramp/"
 )
 SERIES_FILES = 35
 SERIES_BYTES = 1330838
@@ -106,7 +106,7 @@ def fetch_phantoms(cache_dir=DEFAULT_CACHE, archive=None):
         if destination.exists():
             if (
                 not destination.is_dir()
-                or set(p.name for p in destination.iterdir()) != names
+                or {p.name for p in destination.iterdir()} != names
             ):
                 raise ValueError(f"Fixture cache contents changed: {destination}")
             for member in members:

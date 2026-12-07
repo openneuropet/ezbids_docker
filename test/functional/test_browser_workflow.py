@@ -12,12 +12,14 @@ from urllib.parse import urlparse
 
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import (
+    StaleElementReferenceException,
+    WebDriverException,
+)
+from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
-
 from workflow import inspect_download, load_profile, metadata_value, validator_errors
 
 
@@ -187,8 +189,9 @@ def config():
     missing = [key for key in required if not os.environ.get(key)]
     if missing:
         pytest.fail("Run test/functional/run.sh; missing " + ", ".join(missing))
-    ui, api = os.environ[required[0]].rstrip("/") + "/", os.environ[required[1]].rstrip(
-        "/"
+    ui, api = (
+        os.environ[required[0]].rstrip("/") + "/",
+        os.environ[required[1]].rstrip("/"),
     )
     for url in (ui, api):
         parsed = urlparse(url)
@@ -276,12 +279,12 @@ def browser_factory(config):
                 (browser.artifacts / "last-page.txt").write_text(
                     browser.driver.find_element(By.TAG_NAME, "body").text
                 )
-            except Exception as error:
+            except (OSError, WebDriverException) as error:
                 cleanup_errors.append(str(error))
             finally:
                 try:
                     browser.driver.quit()
-                except Exception as error:
+                except (OSError, WebDriverException) as error:
                     cleanup_errors.append(str(error))
     finally:
         proxy.shutdown()
@@ -308,7 +311,9 @@ def edit_metadata(browser, series):
                 else (
                     "boolean"
                     if isinstance(value, bool)
-                    else "number" if isinstance(value, (int, float)) else "string"
+                    else "number"
+                    if isinstance(value, (int, float))
+                    else "string"
                 )
             )
         if desired_type and (
@@ -359,14 +364,16 @@ def test_local_account_login_and_session_history(config, browser_factory):
     assert owner.fetch(session_path)["status"] == 401
 
     owner.login(email, "incorrect test password")
-    assert "Email or password is incorrect" in owner.visible(selector("auth-error")).text
+    assert (
+        "Email or password is incorrect" in owner.visible(selector("auth-error")).text
+    )
     assert owner.fetch("/auth/me")["status"] == 401
     owner.login(email, password)
     assert email in owner.visible(selector("sessions-identity")).text
     owner.click(own_session)
     owner.wait.until(lambda driver: urlparse(driver.current_url).fragment == session_id)
     owner.step("upload")
-    assert "Uploading" in owner.visible(f'{selector("wizard-step")} h3').text
+    assert "Uploading" in owner.visible(f"{selector('wizard-step')} h3").text
     assert owner.fetch(session_path)["status"] == 200
 
     stranger = browser_factory("login-other-account")
@@ -409,9 +416,9 @@ def test_upload_edit_finalize_validate_and_download(
     assert raw_sidecars, "Preprocessing produced no JSON sidecars"
     for field in edits:
         assert any(field in series.get("metadata", {}) for series in profile["series"])
-        assert any(
-            sidecar.get(field) in (None, "") for sidecar in raw_sidecars
-        ), f"{field} was already present"
+        assert any(sidecar.get(field) in (None, "") for sidecar in raw_sidecars), (
+            f"{field} was already present"
+        )
     browser.checkpoint("analysis-complete")
     browser.next("description")
     browser.fill(selector("dataset-name"), profile["dataset_name"])
@@ -441,9 +448,9 @@ def test_upload_edit_finalize_validate_and_download(
             assert not element.is_selected(), "Fixture subject was excluded"
     browser.next("seriespage")
     rows = browser.driver.find_elements(By.CSS_SELECTOR, selector("series-row"))
-    assert len(rows) == len(
-        profile["series"]
-    ), "Unexpected series; define every series in the profile"
+    assert len(rows) == len(profile["series"]), (
+        "Unexpected series; define every series in the profile"
+    )
     for series in profile["series"]:
         row = next(
             (
