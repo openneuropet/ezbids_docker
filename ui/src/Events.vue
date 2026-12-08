@@ -45,7 +45,7 @@
             <br />
         </div>
         <div v-if="events.loaded">
-            <el-button type="warning" style="float: right" @click="reset">Reset</el-button>
+            <el-button type="warning" style="float: right" @click="reset"> Reset </el-button>
             <h3>Column Mapping</h3>
             <p>Please correct the column mappings.</p>
 
@@ -210,12 +210,12 @@
 
                         <div v-if="columns.trialType">
                             <el-input v-model="trialTypes.longName" size="small">
-                                <template #prepend>longName</template>
+                                <template #prepend> longName </template>
                             </el-input>
                             <br />
                             <br />
                             <el-input v-model="trialTypes.desc" size="small">
-                                <template #prepend>Description</template>
+                                <template #prepend> Description </template>
                             </el-input>
                             <br /><br />
 
@@ -227,7 +227,9 @@
                                 style="margin-top: 3px"
                             >
                                 <el-input v-model="trialTypes.levels[value]" placeholder="desc" size="small">
-                                    <template #prepend>{{ value }}</template>
+                                    <template #prepend>
+                                        {{ value }}
+                                    </template>
                                 </el-input>
                             </div>
                         </div>

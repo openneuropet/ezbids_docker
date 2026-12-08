@@ -12,8 +12,7 @@ services:
             test: echo 'db.runCommand("ping").ok' | mongo localhost:27017/test --quiet
             interval: 10s
             timeout: 10s
-            retries:
-                5
+            retries: 5
         ports:
             - 27417:27017 #for local debugging
         networks:
@@ -22,9 +21,9 @@ services:
     api:
         container_name: ezbids-api
         image: openneuropet/ezbids-api:${EZBIDS_VERSION:-latest}
-        build: 
+        build:
             context: .
-            tags: 
+            tags:
                 - openneuropet/ezbids-api:latest
                 - openneuropet/ezbids-api:${EZBIDS_VERSION:-latest}
         platform: linux/amd64
@@ -34,14 +33,13 @@ services:
             mongodb:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+            test: ['CMD', 'curl', '-f', 'http://localhost:8082/health']
             interval: 10s
             timeout: 10s
             retries: 5
             start_period: 30s
         working_dir: /app/api
-        command:
-            ./dev.sh
+        command: ./dev.sh
         environment:
             MONGO_CONNECTION_STRING: mongodb://mongodb:27017/ezbids
             BRAINLIFE_AUTHENTICATION: ${BRAINLIFE_AUTHENTICATION:-false}
@@ -61,7 +59,7 @@ services:
         image: openneuropet/ezbids-handler:${EZBIDS_VERSION:-latest}
         build:
             context: .
-            tags: 
+            tags:
                 - openneuropet/ezbids-handler:latest
                 - openneuropet/ezbids-handler:${EZBIDS_VERSION:-latest}
             dockerfile: handler/Dockerfile
@@ -85,9 +83,9 @@ services:
     ui:
         container_name: ezbids-ui
         image: openneuropet/ezbids-ui:${EZBIDS_VERSION:-latest}
-        build: 
+        build:
             context: ./ui
-            tags: 
+            tags:
                 - openneuropet/ezbids-ui:latest
                 - openneuropet/ezbids-ui:${EZBIDS_VERSION:-latest}
         platform: linux/amd64
@@ -100,7 +98,7 @@ services:
             - mongodb
             - handler
         healthcheck:
-            test: ["CMD", "curl", "-f", "http://localhost:3000"]
+            test: ['CMD', 'curl', '-f', 'http://localhost:3000']
             interval: 10s
             timeout: 10s
             retries: 5
@@ -117,10 +115,8 @@ services:
         platform: linux/amd64
         depends_on:
             - mongodb
-        profiles: ["telemetry"]
+        profiles: ['telemetry']
         ports:
             - 8000:8000 #for local debugging
         networks:
             - ezbids
-
-

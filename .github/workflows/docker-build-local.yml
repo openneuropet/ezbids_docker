@@ -1,29 +1,29 @@
 name: Docker Build (Local)
 
 on:
-  push:
-    branches: [ '*' ]
-  pull_request:
-    branches: [ '*' ]
+    push:
+        branches: ['*']
+    pull_request:
+        branches: ['*']
 
 env:
-  DOCKER_BUILDKIT: 1
-  COMPOSE_DOCKER_CLI_BUILD: 1
-  COMPOSE_FILE: ./docker-compose.yml
-  REGISTRY_PREFIX: docker.io/library
+    DOCKER_BUILDKIT: 1
+    COMPOSE_DOCKER_CLI_BUILD: 1
+    COMPOSE_FILE: ./docker-compose.yml
+    REGISTRY_PREFIX: docker.io/library
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
 
-      - name: Set repository name
-        id: repo
-        run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+            - name: Set repository name
+              id: repo
+              run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
-      - name: Pull required images
-        run: docker compose -f ${{ env.COMPOSE_FILE }} pull
+            - name: Pull required images
+              run: docker compose -f ${{ env.COMPOSE_FILE }} pull
 
-      - name: Build services
-        run: docker compose -f ${{ env.COMPOSE_FILE }} build
+            - name: Build services
+              run: docker compose -f ${{ env.COMPOSE_FILE }} build

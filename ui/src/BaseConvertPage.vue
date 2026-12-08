@@ -56,23 +56,26 @@
                 v-if="authState.config.mode === 'local' && authState.user"
                 data-testid="wizard-my-sessions"
                 to="/sessions"
-                >My sessions</router-link
             >
+                My sessions
+            </router-link>
             <router-link
                 v-if="authState.config.mode === 'local' && !authState.user"
                 data-testid="wizard-login"
                 to="/login"
-                >Log in / Register</router-link
             >
-            <ManageUsersDialog v-if="hasAuth"></ManageUsersDialog>
+                Log in / Register
+            </router-link>
+            <ManageUsersDialog v-if="hasAuth" />
 
             <div v-if="authState.config.mode !== 'local' || authState.user" style="width: 135px; padding: 0 10px">
                 <el-button
                     data-testid="wizard-signout"
                     style="color: black; width: 100%; font-family: inherit"
                     @click="handleSignout"
-                    >Signout</el-button
                 >
+                    Signout
+                </el-button>
             </div>
         </aside>
         <section data-testid="wizard-step" :data-step="page">
@@ -81,13 +84,13 @@
             <Subject v-if="page === 'subject'" ref="subject" />
             <Participant v-if="page === 'participant'" ref="participant" />
             <SeriesPage v-if="page === 'seriespage'" ref="seriespage" @niivue="openNiivue" />
-            <Events v-if="page === 'event'" ref="event" @mapObjects="mapObjects" />
+            <Events v-if="page === 'event'" ref="event" @map-objects="mapObjects" />
             <Objects
                 v-if="page === 'object'"
                 ref="object"
                 @niivue="openNiivue"
-                @mapObjects="mapObjects"
-                @updateObject="updateObject"
+                @map-objects="mapObjects"
+                @update-object="updateObject"
             />
             <Deface v-if="page === 'deface'" ref="deface" @niivue="openNiivue" />
             <Finalize v-if="page === 'finalize'" ref="finalize" />

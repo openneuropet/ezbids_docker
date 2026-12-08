@@ -3,7 +3,7 @@
         <LandingPageHeader />
         <el-main style="color: white">
             <el-row style="height: 100%">
-                <el-col :span="1"></el-col>
+                <el-col :span="1" />
                 <el-col
                     :span="22"
                     style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%"
@@ -13,7 +13,7 @@
                         <p>The page you are looking for does not exist.</p>
                     </div>
                 </el-col>
-                <el-col :span="1"></el-col>
+                <el-col :span="1" />
             </el-row>
         </el-main>
         <LandingPageFooter />

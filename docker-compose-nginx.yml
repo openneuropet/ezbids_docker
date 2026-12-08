@@ -12,17 +12,16 @@ services:
             test: echo 'db.runCommand("ping").ok' | mongo localhost:27017/test --quiet
             interval: 10s
             timeout: 10s
-            retries:
-                5
+            retries: 5
         networks:
             - ezbids
 
     api:
         container_name: ezbids-api
         image: openneuropet/ezbids-api:${EZBIDS_VERSION:-latest}
-        build: 
+        build:
             context: .
-            tags: 
+            tags:
                 - openneuropet/ezbids-api:latest
                 - openneuropet/ezbids-api:${EZBIDS_VERSION:-latest}
         platform: linux/amd64
@@ -32,10 +31,9 @@ services:
             mongodb:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+            test: ['CMD', 'curl', '-f', 'http://localhost:8082/health']
         working_dir: /app/api
-        command:
-            ./dev.sh
+        command: ./dev.sh
         environment:
             MONGO_CONNECTION_STRING: mongodb://mongodb:27017/ezbids
             BRAINLIFE_AUTHENTICATION: ${BRAINLIFE_AUTHENTICATION:-false}
@@ -53,7 +51,7 @@ services:
         image: openneuropet/ezbids-handler:${EZBIDS_VERSION:-latest}
         build:
             context: .
-            tags: 
+            tags:
                 - openneuropet/ezbids-handler:latest
                 - openneuropet/ezbids-handler:${EZBIDS_VERSION:-latest}
             dockerfile: handler/Dockerfile
@@ -79,9 +77,9 @@ services:
         # for use in the nginx container.
         container_name: ezbids-ui-builder
         image: openneuropet/ezbids-ui-nginx:${EZBIDS_VERSION:-latest}
-        build: 
+        build:
             context: ./ui/
-            tags: 
+            tags:
                 - openneuropet/ezbids-ui-nginx:latest
                 - openneuropet/ezbids-ui-nginx:${EZBIDS_VERSION:-latest}
             dockerfile: Dockerfile-production
@@ -97,15 +95,15 @@ services:
     # by default this is not enabled, add COMPOSE_PROFILES=telemetry to your .env
     telemetry:
         container_name: ezbids-telemetry
-        build: 
+        build:
             context: ./telemetry
-            tags: 
+            tags:
                 - openneuropet/ezbids-telemetry:latest
                 - openneuropet/ezbids-telemetry:${EZBIDS_VERSION:-latest}
         platform: linux/amd64
         depends_on:
             - mongodb
-        profiles: ["telemetry"]
+        profiles: ['telemetry']
         networks:
             - ezbids
 

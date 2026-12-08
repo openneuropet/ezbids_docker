@@ -1,7 +1,9 @@
 <template>
     <el-select v-model="column" size="small" clearable placeholder="Select column">
         <el-option v-for="(key, idx) in columnKeys" :key="idx" :label="key" :value="key">
-            <div style="display: inline-block; min-width: 100px">{{ key }}</div>
+            <div style="display: inline-block; min-width: 100px">
+                {{ key }}
+            </div>
             <small>{{ composeSampleValue(key) }}</small>
         </el-option>
     </el-select>

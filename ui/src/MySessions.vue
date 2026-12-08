@@ -2,8 +2,8 @@
     <main class="sessions" data-testid="sessions-page">
         <h1>My sessions</h1>
         <p data-testid="sessions-identity">Signed in as {{ authState.user?.email }}</p>
-        <el-button data-testid="sessions-new" type="primary" @click="newSession">New session</el-button>
-        <el-button data-testid="sessions-logout" @click="signOut">Log out</el-button>
+        <el-button data-testid="sessions-new" type="primary" @click="newSession"> New session </el-button>
+        <el-button data-testid="sessions-logout" @click="signOut"> Log out </el-button>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <p v-if="loading" data-testid="sessions-loading">Loading sessions…</p>
         <p v-else-if="!sessions.length && !error" data-testid="sessions-empty">You have no previous sessions yet.</p>
@@ -17,12 +17,13 @@
                         data-testid="sessions-open"
                         :data-session-id="scope.row._id"
                         @click="openSession(scope.row._id)"
-                        >Open</el-button
                     >
+                        Open
+                    </el-button>
                 </template>
             </el-table-column>
         </el-table>
-        <el-button v-if="hasMore" :loading="loading" @click="loadMore">Load older sessions</el-button>
+        <el-button v-if="hasMore" :loading="loading" @click="loadMore"> Load older sessions </el-button>
     </main>
 </template>
 <script lang="ts">

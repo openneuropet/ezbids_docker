@@ -50,7 +50,8 @@
                                 type="info"
                                 size="mini"
                                 :title="'Series#' + o.series_idx + ' ' + o._SeriesDescription"
-                                >#{{ o.series_idx }}</el-tag
+                            >
+                                #{{ o.series_idx }} </el-tag
                             >&nbsp;
                             <datatype :type="o._type" :series_idx="o.series_idx" :entities="o._entities" />
                             <small v-if="o._type == 'exclude'">&nbsp;({{ o._SeriesDescription }})</small>
@@ -121,14 +122,14 @@
             <div v-if="so && sess">
                 <el-form label-width="200px">
                     <el-form-item>
-                        <el-checkbox v-model="so.exclude" data-testid="object-exclude" @change="update(so)"
-                            >Exclude this object</el-checkbox
-                        >
+                        <el-checkbox v-model="so.exclude" data-testid="object-exclude" @change="update(so)">
+                            Exclude this object
+                        </el-checkbox>
                     </el-form-item>
                     <div v-if="isExcluded(so)" style="margin-bottom: 5px">
-                        <el-alert :closable="false" type="info"
-                            >This object will be excluded from the BIDS output</el-alert
-                        >
+                        <el-alert :closable="false" type="info">
+                            This object will be excluded from the BIDS output
+                        </el-alert>
                     </div>
                     <el-form-item v-if="so.series_idx" label="Series Desc">
                         {{ so._SeriesDescription }}
@@ -177,7 +178,7 @@
                             style="width: 100%"
                             @change="update(so)"
                         >
-                            <el-option value="">(Use Series Default)</el-option>
+                            <el-option value=""> (Use Series Default) </el-option>
                             <el-option-group v-for="type in bidsSchema.datatypes" :key="type.label" :label="type.label">
                                 <el-option v-for="subtype in type.options" :key="subtype.value" :value="subtype.value">
                                     {{ type.label }} / {{ subtype.label }}
@@ -227,8 +228,7 @@
                                     :key="o.idx"
                                     :label="intendedForLabel(o)"
                                     :value="o.idx"
-                                >
-                                </el-option>
+                                />
                             </el-select>
                         </el-form-item>
                         <p style="margin-left: 200px">
@@ -253,8 +253,7 @@
                                         size="small"
                                         style="width: 100%"
                                         @change="update(so)"
-                                    >
-                                    </el-select>
+                                    />
                                 </el-form-item>
                                 <p style="margin-left: 200px">
                                     <small
@@ -283,8 +282,7 @@
                                         size="small"
                                         style="width: 100%"
                                         @change="update(so)"
-                                    >
-                                    </el-select>
+                                    />
                                 </el-form-item>
                                 <p style="margin-left: 200px">
                                     <small
@@ -662,7 +660,7 @@ export default defineComponent({
 
             if (o._type.startsWith('func/')) {
                 const series = this.ezbids.series[o.series_idx];
-                if (entities_requirement['task'] && !o.entities.task && !series?.entities.task) {
+                if (entities_requirement.task && !o.entities.task && !series?.entities.task) {
                     o.validationErrors.push(
                         'task entity label is required for func/bold but not set on Series Mapping page, nor overridden.'
                     );

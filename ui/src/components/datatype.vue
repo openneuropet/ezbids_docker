@@ -8,8 +8,9 @@
             effect="plain"
             type="info"
             style="margin-right: 3px"
-            ><small>{{ k }}-</small><b>{{ v }}</b></el-tag
         >
+            <small>{{ k }}-</small><b>{{ v }}</b>
+        </el-tag>
     </div>
 </template>
 

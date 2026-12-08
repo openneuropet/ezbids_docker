@@ -46,7 +46,7 @@ export default defineComponent({
 
         isValid(cb: (v?: string) => void) {
             // @ts-ignore
-            return this.$refs['descForm'].validate((valid) => {
+            return this.$refs.descForm.validate((valid) => {
                 if (valid) return cb();
                 else cb('Please correct all issues on the form.');
             });
@@ -75,10 +75,10 @@ export default defineComponent({
         <br />
         <el-form ref="descForm" label-width="150px" :model="dd" :rules="rules">
             <el-form-item label="Dataset Name" prop="Name">
-                <el-input v-model="dd.Name" data-testid="dataset-name"></el-input>
+                <el-input v-model="dd.Name" data-testid="dataset-name" />
             </el-form-item>
             <el-form-item label="BIDSVersion" prop="BIDSVersion">
-                <el-input v-model="dd.BIDSVersion" disabled></el-input>
+                <el-input v-model="dd.BIDSVersion" disabled />
             </el-form-item>
             <el-form-item label="HEDVersion" prop="HEDVersion">
                 <el-select
@@ -89,14 +89,13 @@ export default defineComponent({
                     default-first-option
                     placeholder="Enter HED tags"
                     style="width: 100%"
-                >
-                </el-select>
+                />
             </el-form-item>
             <el-form-item label="DatasetType" prop="DatasetType">
-                <el-input v-model="dd.DatasetType" disabled></el-input>
+                <el-input v-model="dd.DatasetType" disabled />
             </el-form-item>
             <el-form-item label="License" prop="License">
-                <el-input v-model="dd.License"></el-input>
+                <el-input v-model="dd.License" />
             </el-form-item>
             <el-form-item label="Authors" prop="Authors">
                 <el-select
@@ -107,8 +106,7 @@ export default defineComponent({
                     default-first-option
                     placeholder="Enter Author Names"
                     style="width: 100%"
-                >
-                </el-select>
+                />
             </el-form-item>
             <el-form-item label="Acknowledgements" prop="Acknowledgements">
                 <el-input
@@ -135,8 +133,7 @@ export default defineComponent({
                     default-first-option
                     placeholder="Funding sources"
                     style="width: 100%"
-                >
-                </el-select>
+                />
             </el-form-item>
             <el-form-item label="EthicsApprovals" prop="EthicsApprovals">
                 <el-select
@@ -147,8 +144,7 @@ export default defineComponent({
                     default-first-option
                     placeholder="Enter list of ethics committee approvals of the research"
                     style="width: 100%"
-                >
-                </el-select>
+                />
             </el-form-item>
             <el-form-item label="References and Links" prop="ReferencesAndLinks">
                 <el-select
@@ -159,8 +155,7 @@ export default defineComponent({
                     default-first-option
                     placeholder="Add any references / citations / links"
                     style="width: 100%"
-                >
-                </el-select>
+                />
             </el-form-item>
             <el-form-item label="Dataset DOI" prop="DatasetDOI">
                 <el-input v-model="dd.DatasetDOI" placeholder="DOI assigned for this dataset" />
@@ -172,7 +167,7 @@ export default defineComponent({
                         <el-form-item v-if="key !== 'Container'" :label="key">
                             <el-input v-model="dd.GeneratedBy[0][key]" :placeholder="value" />
                         </el-form-item>
-                        <el-form-item v-if="key == 'Container'" :label="key" style="width: 50px"></el-form-item>
+                        <el-form-item v-if="key == 'Container'" :label="key" style="width: 50px" />
                     </template>
                     <div v-if="dd.GeneratedBy[0].Container">
                         <el-form-item

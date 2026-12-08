@@ -7,13 +7,13 @@
 
         <el-dropdown style="float: right; margin: 10px" size="small" @command="resetSubjects">
             <el-button type="primary" size="small">
-                Reset Subject Mapping <i class="el-icon-arrow-down el-icon--right"></i>
+                Reset Subject Mapping <i class="el-icon-arrow-down el-icon--right" />
             </el-button>
             <template #dropdown>
                 <el-dropdown-menu>
-                    <el-dropdown-item command="pname">Use PatientName</el-dropdown-item>
-                    <el-dropdown-item command="pid">Use PatientID</el-dropdown-item>
-                    <el-dropdown-item command="num">Numerical (1,2,3..)</el-dropdown-item>
+                    <el-dropdown-item command="pname"> Use PatientName </el-dropdown-item>
+                    <el-dropdown-item command="pid"> Use PatientID </el-dropdown-item>
+                    <el-dropdown-item command="num"> Numerical (1,2,3..) </el-dropdown-item>
                 </el-dropdown-menu>
             </template>
         </el-dropdown>
@@ -49,7 +49,7 @@
                         size="small"
                         @change="validate(scope.row)"
                     >
-                        <template #prepend>sub-</template>
+                        <template #prepend> sub- </template>
                     </el-input>
 
                     <el-table :data="scope.row.sessions" size="mini" :show-header="false">
@@ -79,7 +79,7 @@
                                             size="small"
                                             @change="validate(scope.row)"
                                         >
-                                            <template #prepend>ses-</template>
+                                            <template #prepend> ses- </template>
                                         </el-input>
                                     </el-col>
                                 </el-row>

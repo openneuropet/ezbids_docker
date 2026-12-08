@@ -1,34 +1,34 @@
 name: Docker Build (Nginx)
 
 on:
-  workflow_run:
-    workflows: ["Docker Build (Local)"]
-    types:
-      - completed
-  push:
-    branches: [ '*' ]
-  pull_request:
-    branches: [ '*' ]
-  workflow_dispatch:
+    workflow_run:
+        workflows: ['Docker Build (Local)']
+        types:
+            - completed
+    push:
+        branches: ['*']
+    pull_request:
+        branches: ['*']
+    workflow_dispatch:
 
 env:
-  DOCKER_BUILDKIT: 1
-  COMPOSE_DOCKER_CLI_BUILD: 1
-  COMPOSE_FILE: ./docker-compose-nginx.yml
-  REGISTRY_PREFIX: docker.io/library
+    DOCKER_BUILDKIT: 1
+    COMPOSE_DOCKER_CLI_BUILD: 1
+    COMPOSE_FILE: ./docker-compose-nginx.yml
+    REGISTRY_PREFIX: docker.io/library
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
 
-      - name: Set repository name
-        id: repo
-        run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+            - name: Set repository name
+              id: repo
+              run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
-      - name: Build UI with nginx
-        run: docker compose -f ${{ env.COMPOSE_FILE }} build ui
+            - name: Build UI with nginx
+              run: docker compose -f ${{ env.COMPOSE_FILE }} build ui
 
-      - name: Pull nginx image
-        run: docker compose -f ${{ env.COMPOSE_FILE }} pull nginx
+            - name: Pull nginx image
+              run: docker compose -f ${{ env.COMPOSE_FILE }} pull nginx

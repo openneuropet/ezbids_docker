@@ -28,9 +28,7 @@
                         </b>
                         <br />
                         <br />
-                        <el-button type="primary" size="large" @click="selectDirectory">
-                            Select Directory
-                        </el-button>
+                        <el-button type="primary" size="large" @click="selectDirectory"> Select Directory </el-button>
                         <input
                             ref="directoryInput"
                             data-testid="upload-directory"
@@ -77,7 +75,7 @@
                         frameborder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowfullscreen
-                    ></iframe>
+                    />
                 </div>
                 <br />
                 <br />
@@ -97,23 +95,20 @@
                 </h3>
                 <small>Please do not close or refresh this page until all files are uploaded.</small>
                 <div v-if="failedFiles.length > 0">
-                    <el-alert type="error"
-                        >Permanently failed to upload some files, please email anthony.galassi@nih.gov for
-                        assistance or create an issue at https://github.com/openneuropet/ezbids_docker</el-alert
+                    <el-alert type="error">
+                        Permanently failed to upload some files, please email anthony.galassi@nih.gov for assistance or
+                        create an issue at https://github.com/openneuropet/ezbids_docker
+                    </el-alert>
+                    <pre v-for="(entry, idx) in failedFiles" :key="idx" type="info" style="font-size: 80%"
+                        >{{ entry.path }}{{ entry.error ? ': ' + entry.error : '' }}</pre
                     >
-                    <pre v-for="(entry, idx) in failedFiles" :key="idx" type="info" style="font-size: 80%">{{ entry.path }}{{ entry.error ? ': ' + entry.error : '' }}</pre>
                 </div>
 
                 <p>
                     <small>Uploaded {{ formatNumber(uploadedSize / (1024 * 1024)) }} MB</small>
                     <small> | {{ totalFiles }} Files </small>
                     <small> ({{ uploadedCount }} uploaded) </small>
-                    <el-progress
-                        status="success"
-                        :text-inside="true"
-                        :stroke-width="24"
-                        :percentage="uploadProgress"
-                    />
+                    <el-progress status="success" :text-inside="true" :stroke-width="24" :percentage="uploadProgress" />
                 </p>
                 <div v-for="(batch, idx) in batches" :key="idx">
                     <div v-if="batch.status != 'done'" class="batch-stat">
@@ -164,10 +159,10 @@
             </div>
 
             <div v-if="session.status == 'failed'">
-                <el-alert type="error"
-                    >ezBIDS failed.. Please check the Debug logs and contact anthony.galassi@nih.gov
-                    or create an issue at https://github.com/openneuropet/ezbids_docker</el-alert
-                >
+                <el-alert type="error">
+                    ezBIDS failed.. Please check the Debug logs and contact anthony.galassi@nih.gov or create an issue
+                    at https://github.com/openneuropet/ezbids_docker
+                </el-alert>
                 <br />
                 <pre class="status">{{ session.status_msg }}</pre>
             </div>
@@ -205,11 +200,10 @@
                     </div>
                 </div>
                 <div v-if="!ezbids.notLoaded && !ezbids.objects.length">
-                    <el-alert type="error"
-                        >We couldn't find any objects. Please upload data that contains at least 1 object. Contact
-                        anthony.galassi@nih.gov or https://github.com/openneuropet/ezbids_docker/issues for
-                        support</el-alert
-                    >
+                    <el-alert type="error">
+                        We couldn't find any objects. Please upload data that contains at least 1 object. Contact
+                        anthony.galassi@nih.gov or https://github.com/openneuropet/ezbids_docker/issues for support
+                    </el-alert>
                 </div>
             </div>
 
@@ -222,26 +216,26 @@
                             type="warning"
                             size="mini"
                             @click="downloadFile('preprocess.log')"
-                            >preprocess.log</el-button
                         >
-                        <el-button type="warning" size="mini" @click="downloadFile('preprocess.err')"
-                            >preprocess.err</el-button
-                        >
-                        <el-button type="warning" size="mini" @click="downloadFile('dcm2niix_error')"
-                            >dcm2niix_error</el-button
-                        >
-                        <el-button type="warning" size="mini" @click="downloadFile('pet2bids_error')"
-                            >pet2bids_error</el-button
-                        >
-                        <el-button type="warning" size="mini" @click="downloadFile('list')">data list</el-button>
-                        <el-button type="warning" size="mini" @click="downloadFile('ezBIDS_core.json')"
-                            >ezBIDS_core.json</el-button
-                        >
+                            preprocess.log
+                        </el-button>
+                        <el-button type="warning" size="mini" @click="downloadFile('preprocess.err')">
+                            preprocess.err
+                        </el-button>
+                        <el-button type="warning" size="mini" @click="downloadFile('dcm2niix_error')">
+                            dcm2niix_error
+                        </el-button>
+                        <el-button type="warning" size="mini" @click="downloadFile('pet2bids_error')">
+                            pet2bids_error
+                        </el-button>
+                        <el-button type="warning" size="mini" @click="downloadFile('list')"> data list </el-button>
+                        <el-button type="warning" size="mini" @click="downloadFile('ezBIDS_core.json')">
+                            ezBIDS_core.json
+                        </el-button>
                     </ul>
 
-                    <el-button type="info" style="width: 168px" size="mini" @click="dump">Dump state</el-button>
+                    <el-button type="info" style="width: 168px" size="mini" @click="dump"> Dump state </el-button>
                     <br />
-
                 </el-collapse-item>
             </el-collapse>
             <br />
@@ -374,16 +368,10 @@ export default defineComponent({
             // Chromium only grants access to dropped data during this callback.
             // Prefer FileSystemHandles for lazy direct access, but capture legacy
             // entries too so a failed handle request still has a usable fallback.
-            const supportsHandles = items.every(
-                (item) => typeof item.getAsFileSystemHandle === 'function'
-            );
-            const handlePromises = supportsHandles
-                ? items.map((item) => item.getAsFileSystemHandle())
-                : null;
+            const supportsHandles = items.every((item) => typeof item.getAsFileSystemHandle === 'function');
+            const handlePromises = supportsHandles ? items.map((item) => item.getAsFileSystemHandle()) : null;
             const entries = items
-                .map((item) =>
-                    typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null
-                )
+                .map((item) => (typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null))
                 .filter(Boolean);
 
             if (!handlePromises && entries.length === 0 && droppedFiles.length === 0) {
@@ -515,8 +503,7 @@ export default defineComponent({
                 if (entry.isFile) {
                     const path = entry.fullPath.replace(/^\/+/, '') || entry.name;
                     const handle = {
-                        getFile: () =>
-                            new Promise((resolve, reject) => entry.file(resolve, reject)),
+                        getFile: () => new Promise((resolve, reject) => entry.file(resolve, reject)),
                     };
                     this.pendingFiles.add({ handle, path, retries: 0 });
                 } else if (entry.isDirectory) {

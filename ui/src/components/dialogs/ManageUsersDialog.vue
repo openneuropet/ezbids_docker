@@ -52,12 +52,12 @@
                         </div>
                     </template>
                     <template #suffix>
-                        <el-container v-loading="isLoading" class="autocomplete-loader"> </el-container>
+                        <el-container v-loading="isLoading" class="autocomplete-loader" />
                     </template>
                 </el-autocomplete>
             </div>
             <template #footer>
-                <el-button type="danger" @click="handleClose">Close Dialog</el-button>
+                <el-button type="danger" @click="handleClose"> Close Dialog </el-button>
             </template>
         </el-dialog>
     </div>

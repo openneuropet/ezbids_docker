@@ -36,19 +36,20 @@
                     v-if="!isDefacing && ezbids.defacingMethod && !session.deface_finish_date"
                     type="success"
                     @click="runDeface"
-                    >Run Deface</el-button
                 >
-                <el-button v-if="isDefacing" type="warning" @click="cancel">Cancel Defacing</el-button>
-                <el-button v-if="session.deface_begin_date && session.deface_finish_date" @click="reset"
-                    >Reset Deface</el-button
-                >
+                    Run Deface
+                </el-button>
+                <el-button v-if="isDefacing" type="warning" @click="cancel"> Cancel Defacing </el-button>
+                <el-button v-if="session.deface_begin_date && session.deface_finish_date" @click="reset">
+                    Reset Deface
+                </el-button>
             </el-form-item>
         </el-form>
 
         <br />
-        <el-alert v-if="anatObjects.length == 0" type="warning"
-            >No anatomy files to deface. Please skip this step.</el-alert
-        >
+        <el-alert v-if="anatObjects.length == 0" type="warning">
+            No anatomy files to deface. Please skip this step.
+        </el-alert>
         <div v-if="anatObjects.length && ezbids.defacingMethod">
             <div v-if="session.status == 'deface' || session.status == 'defacing'">
                 <h3>
@@ -70,7 +71,7 @@
         <table v-if="session.deface_begin_date" class="table">
             <thead>
                 <tr>
-                    <th></th>
+                    <th />
                     <th>Original</th>
                     <th>Defaced</th>
                 </tr>
@@ -81,12 +82,12 @@
                         <span><small>sub</small> {{ anat._entities.subject }} </span>
                         <span v-if="anat._entities.session">/ <small>ses</small> {{ anat._entities.session }} </span>
                     </div>
-                    <el-tag type="info" size="mini">#{{ anat.series_idx }}</el-tag>
+                    <el-tag type="info" size="mini"> #{{ anat.series_idx }} </el-tag>
                     &nbsp;
                     <datatype :type="anat._type" :series_idx="anat.series_idx" :entities="anat.entities" />
                 </td>
                 <td width="40%" style="position: relative">
-                    <el-radio v-model="anat.defaceSelection" label="original">Use Original</el-radio>
+                    <el-radio v-model="anat.defaceSelection" label="original"> Use Original </el-radio>
                     <div v-for="(item, itemIdx) in anat.items" :key="itemIdx">
                         <div v-if="item.pngPaths">
                             <AsyncImageLink :path="item.pngPaths[0]" />
@@ -103,9 +104,9 @@
                     </div>
                 </td>
                 <td width="40%" style="position: relative">
-                    <el-radio v-model="anat.defaceSelection" label="defaced"
-                        >Use Defaced (when finish defacing)</el-radio
-                    >
+                    <el-radio v-model="anat.defaceSelection" label="defaced">
+                        Use Defaced (when finish defacing)
+                    </el-radio>
                     <div v-if="anat.defaced">
                         <AsyncImageLink :path="`${getDefacedURL(anat)}.png`" />
                         <el-button
@@ -124,7 +125,9 @@
                             <font-awesome-icon icon="spinner" pulse />
                         </small>
                     </p>
-                    <p v-if="anat.defaceFailed" class="missingThumb fail"><small>Defacing Failed</small></p>
+                    <p v-if="anat.defaceFailed" class="missingThumb fail">
+                        <small>Defacing Failed</small>
+                    </p>
                 </td>
             </tr>
         </table>

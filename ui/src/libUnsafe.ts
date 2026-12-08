@@ -266,7 +266,7 @@ export function fmapQA($root: IEzbids) {
                             }
 
                             if (ped !== '') {
-                                sidecar['PhaseEncodingDirection'] = ped;
+                                sidecar.PhaseEncodingDirection = ped;
                                 fmap.items[0].sidecar_json = JSON.stringify(sidecar, null, 2);
                             }
                         }
@@ -2013,7 +2013,7 @@ export function metadataAlerts(
                         if (typeof Enum[0] === 'object') {
                             let newEnum = [];
                             for (let d in Enum) {
-                                let enumValue = Enum[d]['$ref'].split('.')[2];
+                                let enumValue = Enum[d].$ref.split('.')[2];
                                 // e.g. PhaseEncodingDirection
                                 if (enumValue.includes('Minus')) {
                                     enumValue = enumValue.replace('Minus', '-');
