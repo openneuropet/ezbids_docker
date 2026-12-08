@@ -15,7 +15,14 @@ base_commit=$(git rev-parse --verify --end-of-options "$base^{commit}")
 base_commit=$(git merge-base "$base_commit" HEAD)
 
 test_paths=(
-    ':!test/**' ':!ui/test/**'
+    ':(exclude,glob)**/test/**'
+    ':(exclude,glob)**/tests/**'
+    ':(exclude,glob)**/__tests__/**'
+    ':(exclude,glob)**/test.*'
+    ':(exclude,glob)**/test_*'
+    ':(exclude,glob)**/*_test.*'
+    ':(exclude,glob)**/*.test.*'
+    ':(exclude,glob)**/*.spec.*'
 )
 
 javascript_paths=(
