@@ -705,6 +705,7 @@ export default defineComponent({
                                     json[key] = value;
                                 }
                             }
+                            item.sidecar = json;
                             item.sidecar_json = JSON.stringify(json, null, 2);
                         }
                     });

@@ -241,7 +241,10 @@ for url in sys.argv[1:]:
 PY
 
 cd -- "$repo_root"
-mapfile -d '' -t pytest_args < <("$python" - <<'PY'
+pytest_args=()
+while IFS= read -r -d '' arg; do
+    pytest_args+=("$arg")
+done < <("$python" - <<'PY'
 import os
 import shlex
 import sys
@@ -249,5 +252,6 @@ for arg in shlex.split(os.environ.get('EZBIDS_E2E_PYTEST_ARGS', '')):
     sys.stdout.write(arg + '\0')
 PY
 )
-"$python" -m pytest -v -s "$test_path" \
-    --junitxml="$artifacts/junit.xml" "${pytest_args[@]}" 2>&1 | tee "$artifacts/pytest.log"
+pytest_command=("$python" -m pytest -v -s "$test_path" "--junitxml=$artifacts/junit.xml")
+if ((${#pytest_args[@]})); then pytest_command+=("${pytest_args[@]}"); fi
+"${pytest_command[@]}" 2>&1 | tee "$artifacts/pytest.log"
