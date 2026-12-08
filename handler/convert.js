@@ -3,7 +3,6 @@
 const fs = require('fs');
 const mkdirp = require('mkdirp');
 const async = require('async');
-const pathlib = require('node:path');
 const bidsEntitiesOrdered = require('../ui/src/assets/schema/rules/entities.json');
 //import { IObject, Subject, Session, OrganizedSession } from '../ui/src/store'
 const root = process.argv[2];
@@ -13,7 +12,7 @@ const info = JSON.parse(fs.readFileSync(root + '/finalized.json'));
 let newEntityOrdering = {};
 Object.values(bidsEntitiesOrdered).forEach((order) => {
     Object.keys(info.entityMappings).forEach((key) => {
-        if (order == key) {
+        if (order === key) {
             newEntityOrdering[key] = info.entityMappings[key];
         }
     });
@@ -80,7 +79,7 @@ for (let rec of tsv) {
 fs.closeSync(tsvf);
 //handle each objects
 async.forEachOf(info.objects, (o, idx, next_o) => {
-    if (o._type == 'exclude' || o._exclude) {
+    if (o._type === 'exclude' || o._exclude) {
         o._type = 'excluded/obj' + o.idx;
         o._entities.description = o._SeriesDescription.replace(/[^0-9a-z]/gi, ''); //inject series desc to filename, remove non-alphanum chars
     }
@@ -118,7 +117,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
         console.log('root:', root);
         console.log('path:', path);
         console.log('fullpath:', fullpath);
-        if (item.name == 'json') {
+        if (item.name === 'json') {
             //we create sidecar from sidecar object (edited by the user)
 
             // Remove acquisition date/time information for privacy
@@ -200,7 +199,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
                                 continue;
                             }
                             //if intended object is excluded, skip it
-                            if (io._type == 'exclude') continue;
+                            if (io._type === 'exclude') continue;
 
                             const iomodality = io._type.split('/')[0];
                             const suffix = io._type.split('/')[1];
@@ -255,13 +254,13 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
         });
         o.items.forEach((item) => {
             let derivatives = null;
-            if (suffix == 'UNIT1') derivatives = manufacturer;
+            if (suffix === 'UNIT1') derivatives = manufacturer;
             switch (item.name) {
                 case 'nii':
                     handleItem(item, suffix + '.nii', derivatives);
                     break;
                 case 'nii.gz':
-                    if (o.defaced && o.defaceSelection == 'defaced') {
+                    if (o.defaced && o.defaceSelection === 'defaced') {
                         item.path = item.path + '.defaced.nii.gz';
                         console.log('using defaced version of t1w', item.path);
                     }
@@ -298,7 +297,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
             - sbref
 
         */
-        if (suffix == 'events') {
+        if (suffix === 'events') {
             //we handle events a bit differently.. we need to generate events.tsv from items content
             const events = o.items.find((o) => !!o.eventsBIDS);
             const headers = Object.keys(events.eventsBIDS[0]); //take first index value to see which columns user selected
@@ -316,7 +315,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
                 events.content += row.join('\t') + '\n';
             });
             //add stuff to sidecar
-            const sidecar = o.items.find((o) => o.name == 'json');
+            const sidecar = o.items.find((o) => o.name === 'json');
             //sidecar.sidecar.TaskName = o._entities.task;
             sidecar.sidecar.trial_type = {
                 LongName: info.events.trialTypes.longName,
@@ -407,7 +406,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
                                 continue;
                             }
                             //if intended object is excluded, skip it
-                            if (io._type == 'exclude') continue;
+                            if (io._type === 'exclude') continue;
 
                             const iomodality = io._type.split('/')[0];
                             const suffix = io._type.split('/')[1];
@@ -473,7 +472,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
                     console.error('unknown dwi item name', item.name);
             }
         });
-        if (!o.items.find((item) => item.name == 'bvec')) {
+        if (!o.items.find((item) => item.name === 'bvec')) {
             console.log('bvec is missing.. assuming that this is b0, and setup empty bvec/bval');
             const path = composePath(false);
             const zeros = [];
@@ -508,7 +507,7 @@ async.forEachOf(info.objects, (o, idx, next_o) => {
             break;
         case 'excluded':
             if (!info.includeExcluded) break;
-            o.items.forEach((item, idx) => {
+            o.items.forEach((item) => {
                 //sub-OpenSciJan22_desc-localizer_obj5-0.json
                 handleItem(item, 'excluded.' + item.name);
             });

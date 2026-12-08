@@ -32,6 +32,8 @@ function run() {
                     case 'deface':
                         await handle_deface(session);
                         break;
+                    default:
+                        console.error('unknown session status', session.status);
                 }
             } catch (err) {
                 console.log('caught exception...');
@@ -68,7 +70,7 @@ async function handle_uploaded(session) {
                 done = fs.readFileSync(workdir + '/dcm2niix.done', 'utf8').split('\n');
                 session.dicomDone = done.length;
             }
-            cb();
+            return cb();
         },
         (cb) => {
             //finish callback
@@ -76,7 +78,6 @@ async function handle_uploaded(session) {
                 if (err) return cb(err);
                 try {
                     //try parsing the json!
-                    const json = JSON.parse(data);
                     const ezbids = new models.ezBIDS({
                         _session_id: session._id,
                         original: JSON.parse(data),
@@ -90,7 +91,7 @@ async function handle_uploaded(session) {
                     return cb(err);
                 }
                 await session.save();
-                cb();
+                return cb();
             });
         }
     );
@@ -107,7 +108,7 @@ async function handle_finalized(session) {
         session,
         './bids.sh',
         'bids',
-        (cb) => {
+        () => {
             //monitor cb
         },
         (cb) => {
@@ -144,7 +145,6 @@ async function handle_deface(session) {
 }
 
 function handle(session, script, name, cb_monitor, cb_finish) {
-    let workdir = config.workdir + '/' + session._id;
     console.log('handling session ' + session._id, name);
     return new Promise((resolve, reject) => {
         session.save().then(() => {
@@ -175,7 +175,7 @@ function handle(session, script, name, cb_monitor, cb_finish) {
 
                     //check status
                     console.debug(name + ' finished: ' + code);
-                    if (code != 0) {
+                    if (code !== 0) {
                         session.status = 'failed';
                         session.status_msg = `failed to run ${name} -- code:${code}\n${lasterr}`;
                         session.save().then(resolve).catch(reject);

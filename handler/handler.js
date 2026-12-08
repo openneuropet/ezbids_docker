@@ -59,6 +59,8 @@ function run() {
                         case 'deface':
                             yield handle_deface(session);
                             break;
+                        default:
+                            console.error('unknown session status', session.status);
                     }
                 } catch (err) {
                     console.log('caught exception...');
@@ -103,7 +105,6 @@ function handle_uploaded(session) {
                         if (err) return cb(err);
                         try {
                             //try parsing the json!
-                            const json = JSON.parse(data);
                             const ezbids = new models.ezBIDS({
                                 _session_id: session._id,
                                 original: JSON.parse(data),
@@ -116,7 +117,7 @@ function handle_uploaded(session) {
                             return cb(err);
                         }
                         yield session.save();
-                        cb();
+                        return cb();
                     })
                 );
             }
@@ -133,7 +134,7 @@ function handle_finalized(session) {
             session,
             './bids.sh',
             'bids',
-            (cb) => {
+            () => {
                 //monitor cb
             },
             (cb) => {
@@ -169,7 +170,6 @@ function handle_deface(session) {
     });
 }
 function handle(session, script, name, cb_monitor, cb_finish) {
-    let workdir = config.workdir + '/' + session._id;
     console.log('handling session ' + session._id, name);
     return new Promise((resolve, reject) => {
         session.save().then(() => {
@@ -199,7 +199,7 @@ function handle(session, script, name, cb_monitor, cb_finish) {
                     fs.closeSync(errout);
                     //check status
                     console.debug(name + ' finished: ' + code);
-                    if (code != 0) {
+                    if (code !== 0) {
                         session.status = 'failed';
                         session.status_msg = `failed to run ${name} -- code:${code}\n${lasterr}`;
                         session.save().then(resolve).catch(reject);

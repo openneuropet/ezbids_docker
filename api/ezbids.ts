@@ -39,7 +39,7 @@ app.use((req, res, next) => {
             return res.status(403).json({ message: 'Cross-site request not allowed' });
         }
     }
-    next();
+    return next();
 });
 app.use(cors(config.authMode === 'local' ? { origin: config.allowedOrigins, credentials: true } : {}));
 app.use(compression());
@@ -65,7 +65,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use(function (err, req, res, next) {
     if (typeof err === "string") err = { message: err };
 
-    if (!err.name || err.name != "UnauthorizedError") {
+    if (!err.name || err.name !== "UnauthorizedError") {
         console.error(err);
     }
 
@@ -100,4 +100,4 @@ models.connect(async err => {
 
 //increase timeout for dataset download .. (default 120s)
 //without this, places like nki/s3 will timeout
-//server.timeout = 300*1000; 
+//server.timeout = 300*1000;

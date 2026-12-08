@@ -26,8 +26,8 @@ router.get('/sessions', (req, res, next) => config.authMode === 'local' ? valida
         }
         const sessions = await models.Session.find({ ownerPrincipalId: principalId(req), ...(before ? { _id: { $lt: before } } : {}) })
             .select('_id create_date update_date status status_msg').sort({ _id: -1 }).limit(50).lean();
-        res.json(sessions);
-    } catch (err) { next(err); }
+        return res.json(sessions);
+    } catch (err) { return next(err); }
 });
 /**
  * @swagger
@@ -443,7 +443,10 @@ router.get(
         const finalizedPath = path.resolve(config.workdir, String(session._id), 'finalized.json');
         res.sendFile(finalizedPath, (err: NodeJS.ErrnoException) => {
             if (!err) return;
-            if (err.code !== 'ENOENT') return next(err);
+            if (err.code !== 'ENOENT') {
+                next(err);
+                return;
+            }
             models.ezBIDS
                 .findOne({ _session_id: session._id })
                 .then((ezBIDS) => {

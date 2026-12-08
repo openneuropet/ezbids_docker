@@ -31,8 +31,6 @@ export default defineComponent({
             },
         },
     },
-    mounted() {},
-
     methods: {
         /*
         change(v) {

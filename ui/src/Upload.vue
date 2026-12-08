@@ -320,8 +320,9 @@ export default defineComponent({
                     return 'success';
                 case 'failed':
                     return 'exception';
+                default:
+                    return null;
             }
-            return null;
         },
 
         onDragEnter(event) {
@@ -683,15 +684,14 @@ export default defineComponent({
         itemPath(items) {
             let str = '';
             items.forEach((item) => {
-                if (str == '') str = item.path;
+                if (str === '') str = item.path;
                 else {
                     //for subsequent path, skip the parts that's same
                     const strtokens = str.split('.');
                     const pathtokens = item.path.split('.');
-                    const unique = [];
                     str += ' / ';
                     for (let i = 0; i < pathtokens.length; ++i) {
-                        if (pathtokens[i] == strtokens[i]) continue;
+                        if (pathtokens[i] === strtokens[i]) continue;
                         else str += '.' + pathtokens[i];
                     }
                 }

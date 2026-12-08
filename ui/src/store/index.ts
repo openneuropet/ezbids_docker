@@ -177,17 +177,6 @@ interface BIDSSchemaEntities {
     entities: any;
 }
 
-interface BIDSEntities {
-    [key: string]: {
-        //task, subject, session, etc..
-        name: string;
-        entity: string;
-        description: string;
-        type: string;
-        format: string;
-    };
-}
-
 interface BIDSDatatypeOption {
     value: string; //modality/suffix
     label: string; //suffix for now?
@@ -252,7 +241,7 @@ const state = {
         authhost: process.env.NODE_ENV === 'development' ? 'http://localhost:8080/api/auth' : '/api/auth',
         authSignIn: '/auth/#!/signin',
         authSignOut: '/auth/#!/signout',
-        debug: process.env.NODE_ENV == 'development' ? true : false,
+        debug: process.env.NODE_ENV === 'development' ? true : false,
     },
 
     session: null as ISession | null,
@@ -624,7 +613,7 @@ const store = createStore({
 
                 const apath = a.items[0].path;
                 const bpath = b.items[0].path;
-                if (apath && bpath && apath != bpath) return apath.localeCompare(bpath);
+                if (apath && bpath && apath !== bpath) return apath.localeCompare(bpath);
 
                 return 0;
             });
@@ -637,7 +626,7 @@ const store = createStore({
                 let sub = o._entities.subject;
                 let sess = o._entities.session;
 
-                let subGroup = state.ezbids._organized.find((s) => s.sub == sub);
+                let subGroup = state.ezbids._organized.find((s) => s.sub === sub);
                 if (!subGroup) {
                     subGroup = {
                         sub,
@@ -647,7 +636,7 @@ const store = createStore({
                     state.ezbids._organized.push(subGroup);
                 }
 
-                let sesGroup = subGroup.sess.find((s) => s.sess == sess);
+                let sesGroup = subGroup.sess.find((s) => s.sess === sess);
                 if (!sesGroup) {
                     sesGroup = {
                         sess,
@@ -712,7 +701,7 @@ const store = createStore({
                 const res = await axios.get(
                     `${context.state.config.apihost}/session/${context.state.session._id}/updated`
                 );
-                if (res.status == 200) {
+                if (res.status === 200) {
                     const updated = await res.data;
                     context.commit('updateEzbids', updated);
                     context.commit('updateEvents', updated.events);
@@ -733,7 +722,7 @@ const store = createStore({
                 const finished = await axios.get(
                     `${context.state.config.apihost}/download/${context.state.session._id}/deface.finished?token=${jwtRes.data}`
                 );
-                if (finished.status == 200) {
+                if (finished.status === 200) {
                     const finishedText = await finished.data;
                     const idxs = finishedText
                         .toString()
@@ -742,7 +731,7 @@ const store = createStore({
                         .filter((v: any) => !!v)
                         .map((v: string) => parseInt(v));
                     idxs.forEach((idx: number) => {
-                        let o = context.state.ezbids.objects.find((o) => o.idx == idx);
+                        let o = context.state.ezbids.objects.find((o) => o.idx === idx);
                         if (!o) console.error("can't find", idx);
                         else o.defaced = true;
                     });
@@ -752,7 +741,7 @@ const store = createStore({
                 const failed = await axios.get(
                     `${context.state.config.apihost}/download/${context.state.session._id}/deface.failed?token=${jwtRes.data}`
                 );
-                if (failed.status == 200) {
+                if (failed.status === 200) {
                     const failedText = await failed.data;
                     const idxs = failedText
                         .trim()
@@ -776,12 +765,11 @@ const store = createStore({
         getBIDSEntities: (state) => (type: string) => {
             if (!type) return {};
             const modality = type.split('/')[0];
-            const suffix = type.split('/')[1];
             let datatype = state.bidsSchema.datatypes[modality];
             if (!datatype) return {};
 
             //find the option that contains our suffix
-            const option = datatype.options.find((option) => option.value == type);
+            const option = datatype.options.find((option) => option.value === type);
 
             return option?.entities;
         },
@@ -802,7 +790,7 @@ const store = createStore({
         findSubjectFromString:
             (state) =>
             (sub: string): Subject | undefined => {
-                return state.ezbids.subjects.find((s: Subject) => s.subject == sub);
+                return state.ezbids.subjects.find((s: Subject) => s.subject === sub);
             },
     },
 });

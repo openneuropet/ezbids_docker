@@ -634,7 +634,7 @@ import petYaml from '../../src/assets/schema/rules/sidecars/pet.yaml';
 import megYaml from '../../src/assets/schema/rules/sidecars/meg.yaml';
 import metadataInfo from '../../src/assets/schema/rules/sidecars/metadata.yaml';
 
-import { ElMessageBox, ElMessage, useFocus } from 'element-plus';
+import { ElMessageBox } from 'element-plus';
 import { defineComponent } from 'vue';
 
 export default defineComponent({
@@ -657,7 +657,6 @@ export default defineComponent({
             showDialog: false,
         };
     },
-    mounted() {},
     methods: {
         submitForm() {
             this.$refs.form.validate((valid: any) => {
@@ -674,7 +673,7 @@ export default defineComponent({
         },
         createJSONOutput() {
             this.ezbids.objects.forEach((file: any) => {
-                if (file.series_idx == this.ss.series_idx) {
+                if (file.series_idx === this.ss.series_idx) {
                     //find the item in items with .json
                     file.items.forEach((item: any) => {
                         if (item.name.includes('json') && item.sidecar_json) {
@@ -684,7 +683,7 @@ export default defineComponent({
                             for (let [key, value] of Object.entries(this.formData)) {
                                 const details = Object.values(this.fields)
                                     .flatMap((fieldArray) => fieldArray)
-                                    .find((item: any) => item.field == key)?.details;
+                                    .find((item: any) => item.field === key)?.details;
                                 const type = details.type;
                                 if (
                                     value !== null &&
@@ -692,16 +691,16 @@ export default defineComponent({
                                     value !== undefined &&
                                     !(Array.isArray(value) && value.length === 1 && value[0] === '')
                                 ) {
-                                    if (type == 'string') value = value.replace(/"/g, ''); // don't let user add unnecessary quotes
-                                    if (type == 'number') value = Number(value);
-                                    if (type == 'integer') value = Number(value);
-                                    if (type == 'boolean') value = Boolean(value);
-                                    if (type == 'array') {
+                                    if (type === 'string') value = value.replace(/"/g, ''); // don't let user add unnecessary quotes
+                                    if (type === 'number') value = Number(value);
+                                    if (type === 'integer') value = Number(value);
+                                    if (type === 'boolean') value = Boolean(value);
+                                    if (type === 'array') {
                                         value = this.parseArrayValues(value, details);
                                         // Check if the parsed value is still an empty array
                                         if (value.length === 0) continue; // skip to the next iteration
                                     }
-                                    if (type == 'object') value = JSON.parse(value, key);
+                                    if (type === 'object') value = JSON.parse(value, key);
                                     json[key] = value;
                                 }
                             }
@@ -715,20 +714,21 @@ export default defineComponent({
         inputType(item) {
             if (item.details?.anyOf?.length) return 'select-type';
             if (
-                (item.details.type == 'string' || item.details.type == 'object' || item.details.type == 'array') &&
-                item.details.enum == undefined
+                (item.details.type === 'string' || item.details.type === 'object' || item.details.type === 'array') &&
+                item.details.enum === undefined
             )
                 return 'input';
-            if (item.details.type == 'number') return 'input-number';
-            if (item.details.type == 'integer') return 'input-integer';
-            if (item.details.type == 'boolean') return 'select-boolean';
+            if (item.details.type === 'number') return 'input-number';
+            if (item.details.type === 'integer') return 'input-integer';
+            if (item.details.type === 'boolean') return 'select-boolean';
             if (item.details.enum) return 'select-enum';
+            return undefined;
         },
         parseArrayValues(value, details) {
-            if (details.items.type == 'string' && typeof value === 'string') {
+            if (details.items.type === 'string' && typeof value === 'string') {
                 return value.split(',').map((item: string) => item.trim());
             }
-            if (details.items.type == 'number') {
+            if (details.items.type === 'number') {
                 if (value.length > 0)
                     return value
                         .toString()
@@ -775,16 +775,14 @@ export default defineComponent({
                     'BolusCutOffTechnique',
                 ];
 
-                function removeEntryByFieldValue(arr, bad_key) {
-                    return arr.filter(obj => obj.field !== bad_key);
-                }
+                const removeEntryByFieldValue = (arr, bad_key) => arr.filter(obj => obj.field !== bad_key);
 
                 for (let bad_key of bad_keys) {
                     for (let i in this.fields) {
                         this.fields[i] = removeEntryByFieldValue(this.fields[i], bad_key);
                     }
 
-                    if (this.formData.hasOwnProperty(bad_key)) {
+                    if (Object.prototype.hasOwnProperty.call(this.formData, bad_key)) {
                         delete this.formData[bad_key];
                     }
                 }
@@ -797,14 +795,14 @@ export default defineComponent({
         },
         loadInitFormValues() {
             this.ezbids.objects.forEach((file: any) => {
-                if (file.series_idx == this.ss.series_idx) {
+                if (file.series_idx === this.ss.series_idx) {
                     //find the item in items with .json
                     file.items.forEach((item: any) => {
                         if (item.name.includes('json') && item.sidecar_json) {
                             //load the json through sidecar_json
                             const json = JSON.parse(item.sidecar_json);
                             for (const [key, value] of Object.entries(json)) {
-                                if (this.formData.hasOwnProperty(key)) this.formData[key] = value;
+                                if (Object.prototype.hasOwnProperty.call(this.formData, key)) this.formData[key] = value;
                             }
                         }
                     });
@@ -901,25 +899,25 @@ export default defineComponent({
 
                     let fieldData = { field, details };
 
-                    if (metadata === 'required' && !result.required.some((item) => item.field == fieldData.field))
+                    if (metadata === 'required' && !result.required.some((item) => item.field === fieldData.field))
                         result.required.push(fieldData);
 
-                    if (metadata === 'recommended' && !result.recommended.some((item) => item.field == fieldData.field))
+                    if (metadata === 'recommended' && !result.recommended.some((item) => item.field === fieldData.field))
                         result.recommended.push(fieldData);
 
-                    if (metadata === 'optional' && !result.optional.some((item) => item.field == fieldData.field))
+                    if (metadata === 'optional' && !result.optional.some((item) => item.field === fieldData.field))
                         result.optional.push(fieldData);
 
                     //fields with level
                     const level = metadata.level || '';
-                    if (level === 'required' && !result.required.some((item) => item.field == fieldData.field)) {
+                    if (level === 'required' && !result.required.some((item) => item.field === fieldData.field)) {
                         result.required.push(fieldData);
                     } else if (
                         level === 'recommended' &&
-                        !result.recommended.some((item) => item.field == fieldData.field)
+                        !result.recommended.some((item) => item.field === fieldData.field)
                     ) {
                         result.recommended.push(fieldData);
-                    } else if (level === 'optional' && !result.optional.some((item) => item.field == fieldData.field)) {
+                    } else if (level === 'optional' && !result.optional.some((item) => item.field === fieldData.field)) {
                         result.optional.push(fieldData); // Include optional fields in the recommended list
                     }
 
@@ -927,11 +925,11 @@ export default defineComponent({
                     const levelAddendum = metadata.level_addendum || '';
                     if (levelAddendum.includes('required if') || levelAddendum.includes('required when')) {
                         const obj = { ...fieldData, level: 'required', condition: levelAddendum };
-                        if (!result.conditional.some((item) => item.field == fieldData.field))
+                        if (!result.conditional.some((item) => item.field === fieldData.field))
                             result.conditional.push(obj);
                     } else if (levelAddendum.includes('recommended if') || levelAddendum.includes('recommended when')) {
                         const obj = { ...fieldData, level: 'recommended', condition: levelAddendum };
-                        if (!result.conditional.some((item) => item.field == fieldData.field))
+                        if (!result.conditional.some((item) => item.field === fieldData.field))
                             result.conditional.push(obj);
                     }
                 }
@@ -1012,7 +1010,7 @@ export default defineComponent({
                                     const fieldName = matches[1];
                                     const expectedValue = matches[2];
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         this.formData[fieldName] === expectedValue &&
                                         expectedValue &&
                                         (value == null || value === '')
@@ -1028,7 +1026,7 @@ export default defineComponent({
                                     const fieldName = matches[1];
                                     const expectedValue = matches[2];
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         String(this.formData[fieldName]) === expectedValue &&
                                         !value
                                     ) {
@@ -1044,7 +1042,7 @@ export default defineComponent({
                                     const fieldName = matches[1];
                                     const expectedValue = matches[2];
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         String(this.formData[fieldName]) === expectedValue &&
                                         !value
                                     ) {
@@ -1063,7 +1061,7 @@ export default defineComponent({
                                     const fieldName = matches[2];
                                     const expectedValue = matches[3];
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         String(this.formData[fieldName]) === expectedValue &&
                                         !value
                                     ) {
@@ -1080,7 +1078,7 @@ export default defineComponent({
                                     const expectedValue2 = matches[3];
 
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         (String(this.formData[fieldName]) === expectedValue1 ||
                                             String(this.formData[fieldName]) === expectedValue2) &&
                                         !value
@@ -1112,7 +1110,7 @@ export default defineComponent({
                                         expectedValues[index] = item.replace(/`/g, '');
                                     });
                                     if (
-                                        this.formData.hasOwnProperty(fieldName) &&
+                                        Object.prototype.hasOwnProperty.call(this.formData, fieldName) &&
                                         expectedValues.includes(String(this.formData[fieldName])) &&
                                         !value
                                     ) {
@@ -1151,7 +1149,7 @@ export default defineComponent({
                         if (value == null) value = this.formData[item.field];
                         let stringValue = `${value}`; // Convert value to string
                         if (stringValue !== 'null' && stringValue !== 'undefined' && stringValue !== '') {
-                            if (item.details.type == 'array' && item.details.items.type == 'number') {
+                            if (item.details.type === 'array' && item.details.items.type === 'number') {
                                 if (stringValue.includes(',')) {
                                     // Validate for comma-separated numbers
                                     if (!stringValue.split(',').every((part) => this.isNumeric(part.trim()))) {
@@ -1201,7 +1199,7 @@ export default defineComponent({
                 return 'No brackets, only comma separated values';
             }
 
-            if (item.details.items.type == 'number') {
+            if (item.details.items.type === 'number') {
                 // If the value is a string that represents a single number or a list of numbers separated by commas
                 if (typeof value === 'string') {
                     // If it’s a single number, try to parse it
@@ -1230,9 +1228,9 @@ export default defineComponent({
                 // Check if value is an array
                 if (Array.isArray(value)) {
                     // Check if array is empty
-                    if (value.length == 0) return true;
+                    if (value.length === 0) return true;
                     // Check if array has empty string
-                    if (value.length == 1 && value[0] == '') return true;
+                    if (value.length === 1 && value[0] === '') return true;
                     // Check if array has only number values
                     if (value.every((item: any) => typeof item === 'number')) return true;
                 }
@@ -1247,9 +1245,9 @@ export default defineComponent({
             if (details?.anyOf?.length > 0) {
                 if (details.anyOf[0].type) return this.parseDefaultValue(details.anyOf[0].type);
                 else {
-                    details.anyOf.forEach((item: any) => {
+                    for (const item of details.anyOf) {
                         if (item.type) return this.parseDefaultValue(item.type);
-                    });
+                    }
                     return '';
                 }
             }
@@ -1260,21 +1258,21 @@ export default defineComponent({
             if (details?.anyOf?.length > 0) {
                 if (details.anyOf[0].type) return details.anyOf[0].type;
                 else {
-                    details.anyOf.forEach((item: any) => {
+                    for (const item of details.anyOf) {
                         if (item.type) return item.type;
-                    });
+                    }
                     return 'string';
                 }
             }
             return 'string';
         },
         parseDefaultValue(type: string) {
-            if (type == 'string') return '';
-            if (type == 'number') return null;
-            if (type == 'integer') return null;
-            if (type == 'boolean') return undefined;
-            if (type == 'array') return []; // will help user to identify its an array
-            if (type == 'object') return {}; // will help user to identify its an object
+            if (type === 'string') return '';
+            if (type === 'number') return null;
+            if (type === 'integer') return null;
+            if (type === 'boolean') return undefined;
+            if (type === 'array') return []; // will help user to identify its an array
+            if (type === 'object') return {}; // will help user to identify its an object
             return '';
         },
         isNumeric(value) {
@@ -1282,12 +1280,13 @@ export default defineComponent({
             return /^-?\d+(\.\d+)?$/.test(value);
         },
         getPlaceholderByType(type) {
-            if (type == 'string') return 'Enter string';
-            if (type == 'number') return 'Enter number';
-            if (type == 'integer') return 'Enter integer';
-            if (type == 'boolean') return 'Select';
-            if (type == 'array') return 'Enter array []';
-            if (type == 'object') return 'Enter object {}';
+            if (type === 'string') return 'Enter string';
+            if (type === 'number') return 'Enter number';
+            if (type === 'integer') return 'Enter integer';
+            if (type === 'boolean') return 'Select';
+            if (type === 'array') return 'Enter array []';
+            if (type === 'object') return 'Enter object {}';
+            return undefined;
         },
         formatType(type) {
             //string (bids_uri) -> string
@@ -1319,7 +1318,7 @@ export default defineComponent({
             return array;
         },
         updateDetailsType(item, newValue) {
-            const extractedData = item.details.anyOf.find((item: any) => item.type == newValue);
+            const extractedData = item.details.anyOf.find((item: any) => item.type === newValue);
             if (extractedData.items) {
                 item.details.items = extractedData.items;
             }

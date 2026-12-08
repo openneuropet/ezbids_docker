@@ -39,8 +39,6 @@ export default defineComponent({
         },
     },
 
-    mounted() {},
-
     methods: {
         formatNumber,
 
@@ -48,7 +46,7 @@ export default defineComponent({
             // @ts-ignore
             return this.$refs.descForm.validate((valid) => {
                 if (valid) return cb();
-                else cb('Please correct all issues on the form.');
+                else return cb('Please correct all issues on the form.');
             });
         },
     },

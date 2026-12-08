@@ -289,6 +289,8 @@ export default defineComponent({
                             setIntendedFor(this.ezbids);
                             this.mapObjects();
                             break;
+                        default:
+                            break;
                         case 'object':
                             createEventsTSV(this.ezbids, this.ezbids.events);
                             break;
@@ -302,7 +304,7 @@ export default defineComponent({
 
         back() {
             const idx = this.pages.indexOf(this.page);
-            if (idx == 0) {
+            if (idx === 0) {
                 if (confirm('Do you really want to start over?')) {
                     document.location.hash = '';
                     document.location.reload();
@@ -353,7 +355,7 @@ export default defineComponent({
             }
 
             o._exclude = o.exclude;
-            if (o._type == 'exclude') o._exclude = true;
+            if (o._type === 'exclude') o._exclude = true;
 
             const subject = this.findSubject(o);
             if (subject.exclude) o._exclude = true;
