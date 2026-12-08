@@ -228,7 +228,7 @@ export function fmapQA($root: IEzbids) {
                 let fmapPepolar = section.filter((o) => o._type === 'fmap/epi');
 
                 fmapPepolar.forEach((fmap) => {
-                    let sidecar_idx = fmap.items.findIndex(obj => obj.path.endsWith('json'));
+                    let sidecar_idx = fmap.items.findIndex((obj) => obj.path.endsWith('json'));
                     let sidecar = JSON.parse(fmap.items[sidecar_idx].sidecar_json);
                     if (!Object.prototype.hasOwnProperty.call(sidecar, 'PhaseEncodingDirection')) {
                         let axis = '';
@@ -1170,7 +1170,11 @@ export function createEventObjects(ezbids: IEzbids, files: any) {
             ezbids.objects
                 .map((e) => e._entities)
                 .filter(
-                    (e) => (e.part === '' || e.part === 'mag') && e.task !== '' && e.task !== 'rest' && e.task !== undefined
+                    (e) =>
+                        (e.part === '' || e.part === 'mag') &&
+                        e.task !== '' &&
+                        e.task !== 'rest' &&
+                        e.task !== undefined
                 )
                 .map((e) => e.task)
         )
@@ -1215,7 +1219,8 @@ export function createEventObjects(ezbids: IEzbids, files: any) {
             case 'xlsx':
                 events = parseExcelEvents(file.data);
                 break;
-            default: { // Non-Excel formats
+            default: {
+                // Non-Excel formats
                 const data = file.data;
                 const lines = data
                     .trim()
@@ -1887,7 +1892,10 @@ export function metadataAlerts(
         }
         if (proceed === 'yes') {
             for (let fieldName in fields) {
-                if (Object.prototype.hasOwnProperty.call(fields, fieldName) && !['IntendedFor', 'TaskName'].includes(fieldName)) {
+                if (
+                    Object.prototype.hasOwnProperty.call(fields, fieldName) &&
+                    !['IntendedFor', 'TaskName'].includes(fieldName)
+                ) {
                     let field = fields[fieldName];
                     let severity: any = '';
                     if (Object.prototype.hasOwnProperty.call(field, 'level')) {
@@ -2067,12 +2075,13 @@ export function metadataAlerts(
 
 export function updateErrorMessages($root: IEzbids) {
     $root.objects.forEach((o: IObject) => {
-        const err_str = "Acquisition cannot be resolved. Please determine whether or not this acquisition should be converted to BIDS."
-        if (o._type !== "exclude" && o.analysisResults.errors.includes(err_str)) {
+        const err_str =
+            'Acquisition cannot be resolved. Please determine whether or not this acquisition should be converted to BIDS.';
+        if (o._type !== 'exclude' && o.analysisResults.errors.includes(err_str)) {
             const err_index = o.analysisResults.errors.indexOf(err_str);
             o.analysisResults.errors.splice(err_index, 1);
         }
-    })
+    });
 }
 
 // //TODO: Need to work on this more

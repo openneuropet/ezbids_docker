@@ -1,200 +1,147 @@
 <template>
-  <div style="padding: 20px">
-    <div v-if="session.status == 'analyzed' || session.status == 'defaced'">
-      <p>
-        Your dataset is now ready to be converted to BIDS! Please click the button below to generate BIDS
-        structure.
-      </p>
-      <p>
-        <el-checkbox
-          v-model="ezbids.includeExcluded"
-          data-testid="finalize-include-excluded"
-        >
-          Save all acquisitions set to 'exclude' in an excluded directory in output BIDS structure
-        </el-checkbox>
-      </p>
-      <br>
-      <el-button
-        data-testid="finalize-submit"
-        type="success"
-        @click="finalize"
-      >
-        Finalize
-      </el-button>
-    </div>
-
-    <div v-else-if="session.status == 'finalized' || (session.finalize_begin_date && !session.finalize_finish_date)">
-      <h3>
-        Converting to BIDS
-        <font-awesome-icon
-          icon="spinner"
-          pulse
-        />
-      </h3>
-      <p>
-        <small>
-          <i>{{ session.status_msg }}</i>
-        </small>
-      </p>
-    </div>
-
-    <div v-else-if="session.finalize_finish_date">
-      <div class="download">
-        <br>
-        <el-button
-          type="success"
-          style="float: right"
-          size="small"
-          @click="session.status = 'analyzed'"
-        >
-          Rerun Finalize Step
-        </el-button>
-        <h3
-          data-testid="finalize-completed"
-          style="margin-top: 0"
-        >
-          All Done!
-        </h3>
-        <p>Please download the BIDS formatted data to your local computer</p>
-        <el-button
-          data-testid="bids-download"
-          style="width: 250px"
-          type="primary"
-          @click="download(`bids/${ezbids.datasetDescription.Name}`)"
-        >
-          Download BIDS
-        </el-button>
-        <el-button
-          v-if="supportsDirectoryPicker"
-          style="width: 250px"
-          type="info"
-          :loading="writingDataset"
-          @click="writeToExistingDataset"
-        >
-          Download for existing BIDS dataset
-        </el-button>
-        <el-button
-          style="width: 250px"
-          type="primary"
-          @click="download(`finalized.json`)"
-        >
-          Download configuration/template
-        </el-button>
-        <p>Or send the dataset to other cloud resources.</p>
-        <p>
-          <el-dropdown v-if="hasAuth">
-            <el-button style="margin-right: 10px">
-              Send to <b>Brainlife.io</b>&nbsp;
-              <font-awesome-icon :icon="['fas', 'angle-down']" />
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item @click="sendBrainlife()">
-                  Send to brainlife
-                </el-dropdown-item>
-                <el-dropdown-item @click="sendBrainlife('DWI')">
-                  Send to brainlife and run DWI Pipeline
-                </el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-          <el-button @click="sendOpenneuro">
-            Send to <b>OpenNeuro</b>
-          </el-button>
-        </p>
-
-        <p style="background-color: #0001; padding: 20px; padding-top: 10px">
-          If you have re-named the original DICOM patient names for your BIDS subject/session names, you can
-          download the mapping file.
-          <el-button
-            type="text"
-            @click="downloadSubjectMapping"
-          >
-            Download Subject Mapping (.json)
-          </el-button>
-          <br>
-          <small>* may contain sensitive PHI data. Please make sure to store the mapping file in a secure
-            location.</small>
-        </p>
-
-        <h3>Citation</h3>
-        <div style="background-color: #0001; padding: 20px; padding-top: 10px">
-          <p class="citation">
-            Levitas, D., Hayashi, S., Vinci-Booher, S., Heinsfeld, A., Bhatia, D., Lee, N., ... & Pestilli,
-            F. (2024). ezBIDS: Guided standardization of neuroimaging data interoperable with major data
-            archives and platforms. Scientific data, 11(1), 179.
-            <a
-              href="https://doi.org/10.1038/s41597-024-02959-0"
-              target="_blank"
-            >https://doi.org/10.1038/s41597-024-02959-0</a>
-          </p>
+    <div style="padding: 20px">
+        <div v-if="session.status == 'analyzed' || session.status == 'defaced'">
+            <p>
+                Your dataset is now ready to be converted to BIDS! Please click the button below to generate BIDS
+                structure.
+            </p>
+            <p>
+                <el-checkbox v-model="ezbids.includeExcluded" data-testid="finalize-include-excluded">
+                    Save all acquisitions set to 'exclude' in an excluded directory in output BIDS structure
+                </el-checkbox>
+            </p>
+            <br />
+            <el-button data-testid="finalize-submit" type="success" @click="finalize"> Finalize </el-button>
         </div>
-      </div>
 
-      <el-row>
-        <el-col :span="12">
-          <h4>BIDS Structure</h4>
-          <showfile
-            data-testid="bids-tree"
-            path="tree.log"
-            style="margin-right: 15px"
-            :tall="true"
-          />
-        </el-col>
-        <el-col :span="12">
-          <h4>bids-validator output</h4>
-          <showfile
-            data-testid="validator-report"
-            path="validator.log"
-            :tall="true"
-          />
-        </el-col>
-      </el-row>
+        <div
+            v-else-if="session.status == 'finalized' || (session.finalize_begin_date && !session.finalize_finish_date)"
+        >
+            <h3>
+                Converting to BIDS
+                <font-awesome-icon icon="spinner" pulse />
+            </h3>
+            <p>
+                <small>
+                    <i>{{ session.status_msg }}</i>
+                </small>
+            </p>
+        </div>
+
+        <div v-else-if="session.finalize_finish_date">
+            <div class="download">
+                <br />
+                <el-button type="success" style="float: right" size="small" @click="session.status = 'analyzed'">
+                    Rerun Finalize Step
+                </el-button>
+                <h3 data-testid="finalize-completed" style="margin-top: 0">All Done!</h3>
+                <p>Please download the BIDS formatted data to your local computer</p>
+                <el-button
+                    data-testid="bids-download"
+                    style="width: 250px"
+                    type="primary"
+                    @click="download(`bids/${ezbids.datasetDescription.Name}`)"
+                >
+                    Download BIDS
+                </el-button>
+                <el-button
+                    v-if="supportsDirectoryPicker"
+                    style="width: 250px"
+                    type="info"
+                    :loading="writingDataset"
+                    @click="writeToExistingDataset"
+                >
+                    Download for existing BIDS dataset
+                </el-button>
+                <el-button style="width: 250px" type="primary" @click="download(`finalized.json`)">
+                    Download configuration/template
+                </el-button>
+                <p>Or send the dataset to other cloud resources.</p>
+                <p>
+                    <el-dropdown v-if="hasAuth">
+                        <el-button style="margin-right: 10px">
+                            Send to <b>Brainlife.io</b>&nbsp;
+                            <font-awesome-icon :icon="['fas', 'angle-down']" />
+                        </el-button>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item @click="sendBrainlife()"> Send to brainlife </el-dropdown-item>
+                                <el-dropdown-item @click="sendBrainlife('DWI')">
+                                    Send to brainlife and run DWI Pipeline
+                                </el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
+                    <el-button @click="sendOpenneuro"> Send to <b>OpenNeuro</b> </el-button>
+                </p>
+
+                <p style="background-color: #0001; padding: 20px; padding-top: 10px">
+                    If you have re-named the original DICOM patient names for your BIDS subject/session names, you can
+                    download the mapping file.
+                    <el-button type="text" @click="downloadSubjectMapping">
+                        Download Subject Mapping (.json)
+                    </el-button>
+                    <br />
+                    <small
+                        >* may contain sensitive PHI data. Please make sure to store the mapping file in a secure
+                        location.</small
+                    >
+                </p>
+
+                <h3>Citation</h3>
+                <div style="background-color: #0001; padding: 20px; padding-top: 10px">
+                    <p class="citation">
+                        Levitas, D., Hayashi, S., Vinci-Booher, S., Heinsfeld, A., Bhatia, D., Lee, N., ... & Pestilli,
+                        F. (2024). ezBIDS: Guided standardization of neuroimaging data interoperable with major data
+                        archives and platforms. Scientific data, 11(1), 179.
+                        <a href="https://doi.org/10.1038/s41597-024-02959-0" target="_blank"
+                            >https://doi.org/10.1038/s41597-024-02959-0</a
+                        >
+                    </p>
+                </div>
+            </div>
+
+            <el-row>
+                <el-col :span="12">
+                    <h4>BIDS Structure</h4>
+                    <showfile data-testid="bids-tree" path="tree.log" style="margin-right: 15px" :tall="true" />
+                </el-col>
+                <el-col :span="12">
+                    <h4>bids-validator output</h4>
+                    <showfile data-testid="validator-report" path="validator.log" :tall="true" />
+                </el-col>
+            </el-row>
+        </div>
+
+        <div v-if="session.status == 'failed'">
+            <p>Failed to convert to BIDS</p>
+            <el-button type="success" style="float: right" size="small" @click="finalize">
+                Rerun Finalize Step
+            </el-button>
+            <p>
+                <small
+                    ><i>{{ session.status_msg }}</i></small
+                >
+            </p>
+        </div>
+
+        <br />
+        <br />
+        <h4>Debugging</h4>
+        <el-collapse v-model="activeLogs">
+            <el-collapse-item v-if="session.status == 'finished'" title="BIDS Conversion Log" name="bids.log">
+                <showfile path="bids.log" />
+            </el-collapse-item>
+            <el-collapse-item v-if="session.status == 'finished'" title="BIDS Conversion Error Log" name="bids.err">
+                <showfile path="bids.err" />
+            </el-collapse-item>
+            <el-collapse-item title="Session" name="session">
+                <pre class="text">{{ session }}</pre>
+            </el-collapse-item>
+        </el-collapse>
+        <br />
+        <br />
     </div>
-
-    <div v-if="session.status == 'failed'">
-      <p>Failed to convert to BIDS</p>
-      <el-button
-        type="success"
-        style="float: right"
-        size="small"
-        @click="finalize"
-      >
-        Rerun Finalize Step
-      </el-button>
-      <p>
-        <small><i>{{ session.status_msg }}</i></small>
-      </p>
-    </div>
-
-    <br>
-    <br>
-    <h4>Debugging</h4>
-    <el-collapse v-model="activeLogs">
-      <el-collapse-item
-        v-if="session.status == 'finished'"
-        title="BIDS Conversion Log"
-        name="bids.log"
-      >
-        <showfile path="bids.log" />
-      </el-collapse-item>
-      <el-collapse-item
-        v-if="session.status == 'finished'"
-        title="BIDS Conversion Error Log"
-        name="bids.err"
-      >
-        <showfile path="bids.err" />
-      </el-collapse-item>
-      <el-collapse-item
-        title="Session"
-        name="session"
-      >
-        <pre class="text">{{ session }}</pre>
-      </el-collapse-item>
-    </el-collapse>
-    <br>
-    <br>
-  </div>
 </template>
 
 <script lang="ts">
@@ -343,7 +290,6 @@ export default defineComponent({
 
                 const fullurl = new URL(url, document.baseURI).href;
                 window.open('https://openneuro.org/import?url=' + encodeURI(fullurl));
-
             } catch (e) {
                 console.error(e);
                 ElNotification({
