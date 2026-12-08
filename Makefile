@@ -1,4 +1,4 @@
-.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test lint lint-fix lint-fix-unsafe format-md githooks precommit
+.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test lint lint-fix lint-fix-unsafe githooks precommit
 
 # Create test_data directory if it doesn't exist
 test/test_data:
@@ -72,7 +72,3 @@ lint-fix:
 
 lint-fix-unsafe:
 	bash tools/lint/check.sh --fix-unsafe
-
-# Format non-test Markdown files with Prettier (80 character line wrap).
-format-md:
-	tools/lint/node_modules/.bin/prettier --config tools/lint/prettier.json --prose-wrap always --print-width 80 --write "**/*.md" "!test/**/*.md" "!ui/test/**/*.md"
