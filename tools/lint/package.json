@@ -2,7 +2,10 @@
     "name": "ezbids-lint",
     "private": true,
     "devDependencies": {
+        "@typescript-eslint/parser": "6.21.0",
         "eslint": "8.52.0",
+        "eslint-plugin-vue": "9.33.0",
+        "vue-eslint-parser": "9.4.3",
         "prettier": "3.8.3"
     }
 }

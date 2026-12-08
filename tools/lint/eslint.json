@@ -1,6 +1,8 @@
 {
     "root": true,
     "env": { "node": true, "es2021": true },
+    "ignorePatterns": ["test/**", "ui/test/**", "**/*.map"],
+    "parser": "@typescript-eslint/parser",
     "parserOptions": { "ecmaVersion": 2021, "sourceType": "module" },
     "extends": ["eslint:recommended"],
     "rules": {
@@ -12,7 +14,7 @@
         "max-depth": ["warn", { "max": 4 }],
         "max-nested-callbacks": ["warn", { "max": 4 }],
         "eqeqeq": "error",
-        "camelcase": "warn",
+        "camelcase": "off",
         "default-case": "warn",
         "dot-notation": "warn",
         "no-empty-function": "error",
@@ -22,6 +24,12 @@
         {
             "files": ["*.cjs"],
             "parserOptions": { "sourceType": "script" }
+        },
+        {
+            "files": ["*.vue"],
+            "parser": "vue-eslint-parser",
+            "parserOptions": { "parser": "@typescript-eslint/parser" },
+            "extends": ["plugin:vue/vue3-recommended"]
         },
         {
             "files": ["ui/test/cypress/**/*.js"],

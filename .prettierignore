@@ -1,9 +1,12 @@
 .vscode/settings.json
 node_modules
 ui/node_modules
+test/**
+ui/test/**
+**/package-lock.json
+**/npm-shrinkwrap.json
+**/*.map
 ui/src/components/modalityForm.vue
 ui/src/libUnsafe.ts
-handler/convert.js
-ui/test/events/*.js
 api/*.ts
 ui/src/Finalize.vue
