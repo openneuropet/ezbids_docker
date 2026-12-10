@@ -11,14 +11,14 @@
                 :class="{ selected: ss === s, excluded: s.type == 'exclude' }"
                 @click="ss = s"
             >
-                <el-tag type="info" size="mini" title="Series index">#{{ series_idx }}</el-tag>
+                <el-tag type="info" size="mini" title="Series index"> #{{ series_idx }} </el-tag>
                 &nbsp;
                 <datatype :type="s.type" :series_idx="series_idx" :entities="s.entities" />
                 <small style="opacity: 0.7">({{ s.SeriesDescription }})</small>
                 &nbsp;
-                <el-tag type="info" effect="plain" size="mini" title="Number of objects"
-                    >{{ getObjectsFromSeries(s).length }} objs</el-tag
-                >
+                <el-tag type="info" effect="plain" size="mini" title="Number of objects">
+                    {{ getObjectsFromSeries(s).length }} objs
+                </el-tag>
                 &nbsp;
                 <el-badge
                     v-if="s.validationErrors.length > 0"
@@ -51,7 +51,7 @@
                         The information you specify here will be applied to all subjects that uses matching
                         SeriesDescription. You can also override this information later for each subject.
                     </p>
-                    <el-checkbox v-model="this.ezbids.BIDSURI" @change="BIDSURI(this.ezbids, $event)">
+                    <el-checkbox v-model="ezbids.BIDSURI" @change="BIDSURI(ezbids, $event)">
                         <small>Use BIDS URI format for IntendedFor metadata mapping (if applicable)</small>
                     </el-checkbox>
                     <div style="background-color: white; padding: 10px; color: #666">
@@ -95,7 +95,7 @@
                             style="width: 80%"
                             @change="validateAll()"
                         >
-                            <el-option value="exclude">(Exclude from BIDS conversion)</el-option>
+                            <el-option value="exclude"> (Exclude from BIDS conversion) </el-option>
                             <el-option-group v-for="type in bidsSchema.datatypes" :key="type.label" :label="type.label">
                                 <el-option v-for="subtype in type.options" :key="subtype.value" :value="subtype.value">
                                     {{ type.label }} / {{ subtype.label }}
@@ -181,8 +181,7 @@
                                 size="small"
                                 style="width: 80%"
                                 @change="validateAll()"
-                            >
-                            </el-select>
+                            />
                             <p style="margin-top: 0">
                                 <small
                                     >* <b>Recommended/Optional if no IntendedFor</b>: If this sequence will be used for
@@ -205,8 +204,7 @@
                                 size="small"
                                 style="width: 80%"
                                 @change="validateAll()"
-                            >
-                            </el-select>
+                            />
                             <p style="margin-top: 0">
                                 <small
                                     >* <b>Recommended/Optional if no IntendedFor</b>: If fieldmap/distortion correction
@@ -221,17 +219,17 @@
                     <el-form-item label="Common Metadata">
                         <small>All objects under this series contain the following common metadata.</small>
                         <p style="margin-top: 0; margin-bottom: 0">
-                            <el-tag type="info" size="mini"
-                                ><small>SeriesDescription: {{ ss.SeriesDescription }}</small></el-tag
+                            <el-tag type="info" size="mini">
+                                <small>SeriesDescription: {{ ss.SeriesDescription }}</small> </el-tag
                             >&nbsp;
-                            <el-tag type="info" size="mini"
-                                ><small>EchoTime: {{ ss.EchoTime }}</small></el-tag
+                            <el-tag type="info" size="mini">
+                                <small>EchoTime: {{ ss.EchoTime }}</small> </el-tag
                             >&nbsp;
-                            <el-tag type="info" size="mini"
-                                ><small>ImageType: {{ ss.ImageType }}</small></el-tag
+                            <el-tag type="info" size="mini">
+                                <small>ImageType: {{ ss.ImageType }}</small> </el-tag
                             >&nbsp;
-                            <el-tag type="info" size="mini"
-                                ><small>RepetitionTime: {{ ss.RepetitionTime }}</small></el-tag
+                            <el-tag type="info" size="mini">
+                                <small>RepetitionTime: {{ ss.RepetitionTime }}</small> </el-tag
                             >&nbsp;
                         </p>
                     </el-form-item>
@@ -267,16 +265,16 @@
                         </span>
                     </div>
                     <div style="float: right">
-                        <el-tag size="mini" type="info"
-                            >volumes: {{ ezbids.objects[object.idx].analysisResults.NumVolumes }}</el-tag
+                        <el-tag size="mini" type="info">
+                            volumes: {{ ezbids.objects[object.idx].analysisResults.NumVolumes }} </el-tag
                         >&nbsp;
-                        <el-tag size="mini" type="info"
-                            >filesize: {{ prettyBytes(ezbids.objects[object.idx].analysisResults.filesize) }}</el-tag
+                        <el-tag size="mini" type="info">
+                            filesize: {{ prettyBytes(ezbids.objects[object.idx].analysisResults.filesize) }} </el-tag
                         >&nbsp;
-                        <el-tag size="mini" type="info"
-                            >orientation: {{ ezbids.objects[object.idx].analysisResults.orientation }}</el-tag
-                        >&nbsp; <el-tag size="mini" type="info">direction: {{ ezbids.objects[object.idx].PED }}</el-tag
+                        <el-tag size="mini" type="info">
+                            orientation: {{ ezbids.objects[object.idx].analysisResults.orientation }} </el-tag
                         >&nbsp;
+                        <el-tag size="mini" type="info"> direction: {{ ezbids.objects[object.idx].PED }} </el-tag>&nbsp;
                     </div>
                     <div style="margin-left: 25px">
                         <div v-for="(item, itemIdx) in ezbids.objects[object.idx].items" :key="itemIdx">
@@ -335,11 +333,11 @@ import AsyncImageLink from './components/AsyncImageLink.vue';
 import { Splitpanes, Pane } from 'splitpanes';
 
 import 'splitpanes/dist/splitpanes.css';
-import { setMaxListeners } from 'process';
 
 export default defineComponent({
     components: {
         datatype,
+        ModalityForm,
         showfile,
         Splitpanes,
         Pane,
@@ -373,7 +371,7 @@ export default defineComponent({
 
         getObjectsFromSeries(series: Series): IObject[] {
             const idx = this.ezbids.series.indexOf(series);
-            return (this.ezbids.objects as IObject[]).filter((object) => object.series_idx == idx);
+            return (this.ezbids.objects as IObject[]).filter((object) => object.series_idx === idx);
         },
 
         getSomeEntities(type: string): any {
@@ -403,7 +401,7 @@ export default defineComponent({
             s.validationErrors = [];
             s.validationWarnings = [];
 
-            if (s.type != 'exclude') {
+            if (s.type !== 'exclude') {
                 validateEntities('Series', s);
                 validate_B0FieldIdentifier_B0FieldSource(s);
             }
@@ -470,7 +468,7 @@ export default defineComponent({
 
             let entities_requirement = this.getBIDSEntities(s.type);
             for (let k in this.getSomeEntities(s.type)) {
-                if (entities_requirement[k] == 'required') {
+                if (entities_requirement[k] === 'required') {
                     if (!s.entities[k]) {
                         s.validationErrors.push('entity: ' + k + ' is required.');
                     }
@@ -492,7 +490,7 @@ export default defineComponent({
 
             if (s.type.startsWith('fmap/') || s.type === 'perf/m0scan') {
                 if (!s.IntendedFor) s.IntendedFor = [];
-                if (s.IntendedFor.length == 0) {
+                if (s.IntendedFor.length === 0) {
                     if (s.type.startsWith('fmap/')) {
                         s.validationWarnings.push(
                             'It is recommended that field map (fmap) images have IntendedFor set to at least 1 series ID. This is necessary if you plan on using processing BIDS-apps such as fMRIPrep'

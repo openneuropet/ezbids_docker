@@ -27,11 +27,19 @@
                 />
             </el-form-item>
             <el-alert v-if="error" data-testid="auth-error" :title="error" type="error" :closable="false" show-icon />
-            <el-button data-testid="register-submit" class="submit" type="primary" :loading="submitting" @click="submit"
-                >Create account</el-button
+            <el-button
+                data-testid="register-submit"
+                class="submit"
+                type="primary"
+                :loading="submitting"
+                @click="submit"
             >
-            <p class="alternate">Already registered? <router-link to="/login">Log in</router-link></p>
-            <p class="alternate"><router-link to="/convert">Continue as guest</router-link></p>
+                Create account
+            </el-button>
+            <p class="alternate">Already registered? <router-link to="/login"> Log in </router-link></p>
+            <p class="alternate">
+                <router-link to="/convert"> Continue as guest </router-link>
+            </p>
         </el-form>
     </AuthLayout>
 </template>

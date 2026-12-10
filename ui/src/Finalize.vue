@@ -11,10 +11,12 @@
                 </el-checkbox>
             </p>
             <br />
-            <el-button data-testid="finalize-submit" type="success" @click="finalize">Finalize</el-button>
+            <el-button data-testid="finalize-submit" type="success" @click="finalize"> Finalize </el-button>
         </div>
 
-        <div v-else-if="session.status == 'finalized' || (session.finalize_begin_date && !session.finalize_finish_date)">
+        <div
+            v-else-if="session.status == 'finalized' || (session.finalize_begin_date && !session.finalize_finish_date)"
+        >
             <h3>
                 Converting to BIDS
                 <font-awesome-icon icon="spinner" pulse />
@@ -30,7 +32,8 @@
             <div class="download">
                 <br />
                 <el-button type="success" style="float: right" size="small" @click="session.status = 'analyzed'">
-                    Rerun Finalize Step</el-button>
+                    Rerun Finalize Step
+                </el-button>
                 <h3 data-testid="finalize-completed" style="margin-top: 0">All Done!</h3>
                 <p>Please download the BIDS formatted data to your local computer</p>
                 <el-button
@@ -50,8 +53,8 @@
                 >
                     Download for existing BIDS dataset
                 </el-button>
-                <el-button style="width: 250px" type="primary" @click="download(`finalized.json`)"
-                    >Download configuration/template
+                <el-button style="width: 250px" type="primary" @click="download(`finalized.json`)">
+                    Download configuration/template
                 </el-button>
                 <p>Or send the dataset to other cloud resources.</p>
                 <p>
@@ -62,18 +65,22 @@
                         </el-button>
                         <template #dropdown>
                             <el-dropdown-menu>
-                                <el-dropdown-item @click="sendBrainlife()">Send to brainlife</el-dropdown-item>
-                                <el-dropdown-item @click="sendBrainlife('DWI')">Send to brainlife and run DWI Pipeline</el-dropdown-item>
+                                <el-dropdown-item @click="sendBrainlife()"> Send to brainlife </el-dropdown-item>
+                                <el-dropdown-item @click="sendBrainlife('DWI')">
+                                    Send to brainlife and run DWI Pipeline
+                                </el-dropdown-item>
                             </el-dropdown-menu>
                         </template>
                     </el-dropdown>
-                    <el-button @click="sendOpenneuro">Send to <b>OpenNeuro</b></el-button>
+                    <el-button @click="sendOpenneuro"> Send to <b>OpenNeuro</b> </el-button>
                 </p>
 
                 <p style="background-color: #0001; padding: 20px; padding-top: 10px">
                     If you have re-named the original DICOM patient names for your BIDS subject/session names, you can
                     download the mapping file.
-                    <el-button type="text" @click="downloadSubjectMapping">Download Subject Mapping (.json)</el-button>
+                    <el-button type="text" @click="downloadSubjectMapping">
+                        Download Subject Mapping (.json)
+                    </el-button>
                     <br />
                     <small
                         >* may contain sensitive PHI data. Please make sure to store the mapping file in a secure
@@ -108,9 +115,9 @@
 
         <div v-if="session.status == 'failed'">
             <p>Failed to convert to BIDS</p>
-            <el-button type="success" style="float: right" size="small" @click="finalize"
-                >Rerun Finalize Step</el-button
-            >
+            <el-button type="success" style="float: right" size="small" @click="finalize">
+                Rerun Finalize Step
+            </el-button>
             <p>
                 <small
                     ><i>{{ session.status_msg }}</i></small
@@ -283,7 +290,6 @@ export default defineComponent({
 
                 const fullurl = new URL(url, document.baseURI).href;
                 window.open('https://openneuro.org/import?url=' + encodeURI(fullurl));
-
             } catch (e) {
                 console.error(e);
                 ElNotification({
@@ -360,8 +366,8 @@ export default defineComponent({
         },
 
         isValid(cb: (err?: string) => void) {
-            if (this.session.status != 'finished') return cb('Please finalize the page first');
-            cb();
+            if (this.session.status !== 'finished') return cb('Please finalize the page first');
+            return cb();
         },
     },
 });

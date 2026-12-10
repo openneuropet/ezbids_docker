@@ -21,13 +21,15 @@
                 />
             </el-form-item>
             <el-alert v-if="error" data-testid="auth-error" :title="error" type="error" :closable="false" show-icon />
-            <el-button data-testid="login-submit" class="submit" type="primary" :loading="submitting" @click="submit"
-                >Log in</el-button
-            >
+            <el-button data-testid="login-submit" class="submit" type="primary" :loading="submitting" @click="submit">
+                Log in
+            </el-button>
             <p v-if="authState.config.registrationEnabled" class="alternate">
-                Need an account? <router-link to="/register">Register</router-link>
+                Need an account? <router-link to="/register"> Register </router-link>
             </p>
-            <p class="alternate"><router-link to="/convert">Continue as guest</router-link></p>
+            <p class="alternate">
+                <router-link to="/convert"> Continue as guest </router-link>
+            </p>
         </el-form>
     </AuthLayout>
 </template>

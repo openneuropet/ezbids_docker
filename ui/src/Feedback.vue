@@ -2,8 +2,8 @@
     <div style="padding: 20px">
         <h1>Thank you for using ezBIDS!</h1>
         <p>
-            You can close this tab now. Or&nbsp;&nbsp;<el-button type="primary" size="small" @click="restart"
-                >Start Over</el-button
+            You can close this tab now. Or&nbsp;&nbsp;<el-button type="primary" size="small" @click="restart">
+                Start Over </el-button
             >&nbsp;&nbsp;if you'd like to convert another dataset.
         </p>
         <br />
@@ -11,8 +11,8 @@
         <h2>Feedbacks / Comments</h2>
         <p>
             ezBIDS is a brand new web service! Your feedback is extremely valuable to us. Please send us an email at
-            <a href="mailto:anthony.galassi@nih.gov" target="mail">anthony.galassi@nih.gov</a> describing your experience with
-            any feedbacks / comments / suggestions.
+            <a href="mailto:anthony.galassi@nih.gov" target="mail">anthony.galassi@nih.gov</a> describing your
+            experience with any feedbacks / comments / suggestions.
         </p>
         <p>
             If you have experienced any issues while using ezBIDS, please submit an

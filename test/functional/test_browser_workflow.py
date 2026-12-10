@@ -3,6 +3,7 @@
 import http.server
 import json
 import os
+import platform
 import re
 import tempfile
 import threading
@@ -75,7 +76,8 @@ class Browser:
         element = self.visible(css)
         if element.tag_name not in ("input", "textarea"):
             element = element.find_element(By.CSS_SELECTOR, "input,textarea")
-        element.send_keys(Keys.CONTROL, "a", Keys.NULL)
+        select_all = Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL
+        element.send_keys(select_all, "a", Keys.NULL)
         element.send_keys(Keys.BACKSPACE)
         if value != "":
             element.send_keys(str(value))

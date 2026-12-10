@@ -1,4 +1,4 @@
-.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test lint lint-fix lint-fix-unsafe format-md
+.PHONY: gettestdata clean-testdata setup-test test-upload test-functional test-login clean-test lint lint-fix lint-fix-unsafe githooks precommit
 
 # Create test_data directory if it doesn't exist
 test/test_data:
@@ -34,6 +34,14 @@ clean-test:
 	rm -rf test/__pycache__
 	rm -rf test/.pytest_cache
 
+# Install Husky Git hooks.
+githooks:
+	npm run prepare-husky
+
+# Run the pre-commit checks against staged files.
+precommit:
+	npm run lint-staged
+
 # build local (non-nginx)
 docker-build-local:
 	EZBIDS_VERSION=$(shell git describe --tags --always) docker compose build
@@ -64,8 +72,3 @@ lint-fix:
 
 lint-fix-unsafe:
 	bash tools/lint/check.sh --fix-unsafe
-
-# Format all markdown files with prettier (80 char line wrap)
-format-md:
-	@command -v npx >/dev/null 2>&1 || { echo "npx not found. Install Node.js first."; exit 1; }
-	npx prettier --prose-wrap always --print-width 80 --write "**/*.md"

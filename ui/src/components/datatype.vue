@@ -8,8 +8,9 @@
             effect="plain"
             type="info"
             style="margin-right: 3px"
-            ><small>{{ k }}-</small><b>{{ v }}</b></el-tag
         >
+            <small>{{ k }}-</small><b>{{ v }}</b>
+        </el-tag>
     </div>
 </template>
 
@@ -35,16 +36,16 @@ export default defineComponent({
             let series = this.ezbids.series[this.series_idx];
             if (series) {
                 for (let key in series.entities) {
-                    if (series.entities[key] == '') continue;
+                    if (series.entities[key] === '') continue;
                     ents[key] = series.entities[key];
                 }
             }
 
             //then add overrides
             for (let key in this.entities) {
-                if (key == 'subject') continue;
-                if (key == 'session') continue;
-                if (this.entities[key] == '') continue;
+                if (key === 'subject') continue;
+                if (key === 'session') continue;
+                if (this.entities[key] === '') continue;
                 ents[key] = this.entities[key];
             }
             return ents;

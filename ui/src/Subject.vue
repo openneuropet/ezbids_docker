@@ -7,13 +7,13 @@
 
         <el-dropdown style="float: right; margin: 10px" size="small" @command="resetSubjects">
             <el-button type="primary" size="small">
-                Reset Subject Mapping <i class="el-icon-arrow-down el-icon--right"></i>
+                Reset Subject Mapping <i class="el-icon-arrow-down el-icon--right" />
             </el-button>
             <template #dropdown>
                 <el-dropdown-menu>
-                    <el-dropdown-item command="pname">Use PatientName</el-dropdown-item>
-                    <el-dropdown-item command="pid">Use PatientID</el-dropdown-item>
-                    <el-dropdown-item command="num">Numerical (1,2,3..)</el-dropdown-item>
+                    <el-dropdown-item command="pname"> Use PatientName </el-dropdown-item>
+                    <el-dropdown-item command="pid"> Use PatientID </el-dropdown-item>
+                    <el-dropdown-item command="num"> Numerical (1,2,3..) </el-dropdown-item>
                 </el-dropdown-menu>
             </template>
         </el-dropdown>
@@ -49,7 +49,7 @@
                         size="small"
                         @change="validate(scope.row)"
                     >
-                        <template #prepend>sub-</template>
+                        <template #prepend> sub- </template>
                     </el-input>
 
                     <el-table :data="scope.row.sessions" size="mini" :show-header="false">
@@ -79,7 +79,7 @@
                                             size="small"
                                             @change="validate(scope.row)"
                                         >
-                                            <template #prepend>ses-</template>
+                                            <template #prepend> ses- </template>
                                         </el-input>
                                     </el-col>
                                 </el-row>
@@ -148,6 +148,8 @@ export default defineComponent({
                         s.subject = firstInfo.PatientID.replace(/[^0-9a-zA-Z]/g, '');
                     });
                     break;
+                default:
+                    break;
                 case 'pname':
                     this.ezbids.subjects.forEach((s: Subject) => {
                         const firstInfo = s.PatientInfo[0]; //TODO - should I concatenate all PatientInfo?
@@ -167,13 +169,13 @@ export default defineComponent({
             //Vue.set(s, 'validationErrors', []);
             s.validationErrors = [];
 
-            if (s.subject.length == 0) {
+            if (s.subject.length === 0) {
                 //this.$store.commit("addValidationError", {s, error:"subject is a required field"});
                 s.validationErrors.push('subject is a required field');
             }
 
             let cleansub = s.subject.replace(/[^0-9a-zA-Z]/g, '');
-            if (s.subject != cleansub) {
+            if (s.subject !== cleansub) {
                 //this.$store.commit("addValidationError", {s, error: "subject contains non alphanumeric characters"});
                 s.validationErrors.push('subject contains non alphanumeric characters');
             }

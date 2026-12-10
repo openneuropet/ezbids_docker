@@ -1,84 +1,83 @@
 name: Test Docker Build Everything Image
 
 on:
-  pull_request:
-    branches: [ master ]
-  workflow_run:
-    workflows: ["Docker Build (Local)"]
-    types:
-      - completed
-  workflow_dispatch:  # Allow manual triggering
+    pull_request:
+        branches: [master]
+    workflow_run:
+        workflows: ['Docker Build (Local)']
+        types:
+            - completed
+    workflow_dispatch: # Allow manual triggering
 
 jobs:
-  Test-Docker-Build-Everything-Image:
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
-    
-    env:
-      COMPOSE_FILE: ./docker-compose.yml
-      REGISTRY_PREFIX: docker.io/library
-      SERVER_NAME: localhost
+    Test-Docker-Build-Everything-Image:
+        runs-on: ubuntu-latest
+        if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true  # Ensure we get the submodule info
+        env:
+            COMPOSE_FILE: ./docker-compose.yml
+            REGISTRY_PREFIX: docker.io/library
+            SERVER_NAME: localhost
 
-      - name: Set repository name
-        run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  submodules: true # Ensure we get the submodule info
 
-      - name: Cache test data
-        uses: actions/cache@v4
-        id: test-data-cache
-        with:
-          path: test/test_data
-          key: test-data-${{ hashFiles('.gitmodules') }}
-          restore-keys: |
-            test-data-
+            - name: Set repository name
+              run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
-      - name: Get test data if not cached
-        if: steps.test-data-cache.outputs.cache-hit != 'true'
-        run: |
-          make get-test-data
+            - name: Cache test data
+              uses: actions/cache@v4
+              id: test-data-cache
+              with:
+                  path: test/test_data
+                  key: test-data-${{ hashFiles('.gitmodules') }}
+                  restore-keys: |
+                      test-data-
 
-      - name: Setup environment
-        run: |
-          # copy the example.env to .env
-          cp example.env .env
+            - name: Get test data if not cached
+              if: steps.test-data-cache.outputs.cache-hit != 'true'
+              run: |
+                  make get-test-data
 
-          # Update .env to use the hostname
-          sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
+            - name: Setup environment
+              run: |
+                  # copy the example.env to .env
+                  cp example.env .env
 
-      - name: Build Single Docker Image
-        run: |
-          docker build -f EverythingDockerfile -t openneuropet/ezbids-everything .
-      
-      - name: Start Services
-        run: |
-          docker run -d -p 27017:27017 -p 8082:8082 -p 3000:3000 -p 8000:8000 -v /tmp/ezbids-workdir:/tmp openneuropet/ezbids-everything
-      
-      - name: Wait for services to be ready
-        run: |
-          echo "Waiting for services to start..."
-          sleep 30
-          docker ps
-          echo "Checking API health..."
-          curl -f http://localhost:8082/health || echo "API not ready yet"
-      
-      - name: Install uv
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+                  # Update .env to use the hostname
+                  sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
 
-      - name: Verify uv installation
-        run: uv --version
+            - name: Build Single Docker Image
+              run: |
+                  docker build -f EverythingDockerfile -t openneuropet/ezbids-everything .
 
-      - name: Debug with tmate
-        uses: mxschmitt/action-tmate@v3
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        timeout-minutes: 30
+            - name: Start Services
+              run: |
+                  docker run -d -p 27017:27017 -p 8082:8082 -p 3000:3000 -p 8000:8000 -v /tmp/ezbids-workdir:/tmp openneuropet/ezbids-everything
 
-      - name: Run upload test
-        run: |
-          make test-upload
- 
+            - name: Wait for services to be ready
+              run: |
+                  echo "Waiting for services to start..."
+                  sleep 30
+                  docker ps
+                  echo "Checking API health..."
+                  curl -f http://localhost:8082/health || echo "API not ready yet"
+
+            - name: Install uv
+              run: |
+                  curl -LsSf https://astral.sh/uv/install.sh | sh
+                  echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+            - name: Verify uv installation
+              run: uv --version
+
+            - name: Debug with tmate
+              uses: mxschmitt/action-tmate@v3
+              if: ${{ github.event_name == 'workflow_dispatch' }}
+              timeout-minutes: 30
+
+            - name: Run upload test
+              run: |
+                  make test-upload

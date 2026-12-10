@@ -101,7 +101,7 @@ export async function validateLocalSession(req, res, next) {
         req.localUser = user;
         return next();
     } catch (err) {
-        next(err);
+        return next(err);
     }
 }
 // Guests can convert without an account. Their work remains private to the
@@ -129,7 +129,7 @@ export async function validateOptionalLocalSession(req, res, next) {
         req.auth = { sub: guest.subject };
         return next();
     } catch (err) {
-        next(err);
+        return next(err);
     }
 }
 export const principalId = (req): string =>

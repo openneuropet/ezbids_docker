@@ -3,7 +3,7 @@
         <el-card class="auth-card">
             <template #header>
                 <div class="heading">
-                    <router-link to="/" class="brand"><span>ez</span>BIDS</router-link>
+                    <router-link to="/" class="brand"> <span>ez</span>BIDS </router-link>
                     <h1>{{ title }}</h1>
                 </div>
             </template>

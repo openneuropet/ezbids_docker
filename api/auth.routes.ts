@@ -48,10 +48,10 @@ router.post('/register', async (req, res, next) => {
             role: 'user',
         });
         res.status(201);
-        await startLogin(user, res);
+        return startLogin(user, res);
     } catch (err) {
         if (err.code === 11000) return res.status(409).json({ message: 'An account with that email already exists' });
-        next(err);
+        return next(err);
     }
 });
 // A synthetic record still performs one scrypt for unknown accounts. No extra
@@ -67,9 +67,9 @@ router.post('/login', async (req, res, next) => {
         const valid = await checkPassword(password, user?.passwordHash || dummyHash);
         if (!valid || !user || user.disabled)
             return res.status(401).json({ message: 'Email or password is incorrect' });
-        await startLogin(user, res);
+        return startLogin(user, res);
     } catch (err) {
-        next(err);
+        return next(err);
     }
 });
 router.get('/me', validateLocalSession, (req: any, res) => res.json({ user: publicUser(req.localUser) }));

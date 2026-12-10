@@ -1,85 +1,84 @@
 name: Test Local Upload
 
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
-  workflow_run:
-    workflows: ["Docker Build (Local)"]
-    types:
-      - completed
-  workflow_dispatch:  # Allow manual triggering
+    push:
+        branches: [master]
+    pull_request:
+        branches: [master]
+    workflow_run:
+        workflows: ['Docker Build (Local)']
+        types:
+            - completed
+    workflow_dispatch: # Allow manual triggering
 
 jobs:
-  Test-Local-Uploads:
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
-    
-    env:
-      COMPOSE_FILE: ./docker-compose.yml
-      REGISTRY_PREFIX: docker.io/library
-      SERVER_NAME: localhost
+    Test-Local-Uploads:
+        runs-on: ubuntu-latest
+        if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true  # Ensure we get the submodule info
+        env:
+            COMPOSE_FILE: ./docker-compose.yml
+            REGISTRY_PREFIX: docker.io/library
+            SERVER_NAME: localhost
 
-      - name: Set repository name
-        run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  submodules: true # Ensure we get the submodule info
 
-      - name: Cache test data
-        uses: actions/cache@v4
-        id: test-data-cache
-        with:
-          path: test/test_data
-          key: test-data-${{ hashFiles('.gitmodules') }}
-          restore-keys: |
-            test-data-
+            - name: Set repository name
+              run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
-      - name: Get test data if not cached
-        if: steps.test-data-cache.outputs.cache-hit != 'true'
-        run: |
-          make get-test-data
+            - name: Cache test data
+              uses: actions/cache@v4
+              id: test-data-cache
+              with:
+                  path: test/test_data
+                  key: test-data-${{ hashFiles('.gitmodules') }}
+                  restore-keys: |
+                      test-data-
 
-      - name: Setup environment
-        run: |
-          # copy the example.env to .env
-          cp example.env .env
+            - name: Get test data if not cached
+              if: steps.test-data-cache.outputs.cache-hit != 'true'
+              run: |
+                  make get-test-data
 
-          # Update .env to use the hostname
-          sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
+            - name: Setup environment
+              run: |
+                  # copy the example.env to .env
+                  cp example.env .env
 
-      - name: Build or load images
-        run: |
-          docker compose -f ${{ env.COMPOSE_FILE }} build
-          
+                  # Update .env to use the hostname
+                  sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
 
-      - name: Start services
-        run: |
-          # Create and set permissions for temp directory
-          mkdir -p /tmp/ezbids-workdir
-          chmod 770 /tmp/ezbids-workdir
-          
-          # Start services using our tagged images
-          docker compose -f ${{ env.COMPOSE_FILE }} up -d
-          sleep 30
+            - name: Build or load images
+              run: |
+                  docker compose -f ${{ env.COMPOSE_FILE }} build
 
-      - name: Install uv
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+            - name: Start services
+              run: |
+                  # Create and set permissions for temp directory
+                  mkdir -p /tmp/ezbids-workdir
+                  chmod 770 /tmp/ezbids-workdir
 
-      - name: Verify uv installation
-        run: uv --version
+                  # Start services using our tagged images
+                  docker compose -f ${{ env.COMPOSE_FILE }} up -d
+                  sleep 30
 
-      - name: Run upload test
-        run: |
-          make test-upload
+            - name: Install uv
+              run: |
+                  curl -LsSf https://astral.sh/uv/install.sh | sh
+                  echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
-      - name: Push Images
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
-        run: |
-          docker login ${{ secrets.DOCKER_USERNAME }} ${{ secrets.DOCKER_PASSWORD }}
-          make docker-local-push
+            - name: Verify uv installation
+              run: uv --version
+
+            - name: Run upload test
+              run: |
+                  make test-upload
+
+            - name: Push Images
+              if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+              run: |
+                  docker login ${{ secrets.DOCKER_USERNAME }} ${{ secrets.DOCKER_PASSWORD }}
+                  make docker-local-push

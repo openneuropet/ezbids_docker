@@ -104,10 +104,10 @@ docker build -f EverythingDockerfile -t ezbids-everything .
 ```
 
 [!NOTE]
-This combined docker image can be run with the following command: 
+This combined docker image can be run with the following command:
 `docker run -p 27017:27017 -p 8082:8082 -p 3000:3000 -p 8000:8000 -v /tmp/ezbids-workdir:/tmp ezbids-everything`
 
-Next build the apptainer image: 
+Next build the apptainer image:
 
 ```bash
 apptainer build ezbids-everything.sif docker-daemon://ezbids-everything:latest
@@ -228,13 +228,13 @@ For remote development with the default Compose setup, forward both UI port
 
 The deployment entry points receive settings differently:
 
-| Deployment | Where settings come from | Origin/cookie defaults when unset |
-| --- | --- | --- |
-| HTTP Compose (`docker-compose.yml`, `docker-compose-dev.yaml`) | Project `.env` or exported shell variables | UI at `http://SERVER_NAME:3000` plus localhost origins; secure cookies off |
-| HTTPS Compose (`docker-compose-nginx.yml`) | Project `.env` or exported shell variables | `https://SERVER_NAME`; secure cookies on |
-| `launch.sh` | Sources `.env`, copying `example.env` if missing | Chooses the HTTP/HTTPS defaults above; explicit values win |
-| Combined Docker image | `docker run --env-file runtime.env` or `-e` | Local HTTP origins; secure cookies off |
-| Apptainer | Explicit `--env-file runtime.env` or `--env` with `--cleanenv` | Local HTTP origins; secure cookies off |
+| Deployment                                                     | Where settings come from                                       | Origin/cookie defaults when unset                                          |
+| -------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| HTTP Compose (`docker-compose.yml`, `docker-compose-dev.yaml`) | Project `.env` or exported shell variables                     | UI at `http://SERVER_NAME:3000` plus localhost origins; secure cookies off |
+| HTTPS Compose (`docker-compose-nginx.yml`)                     | Project `.env` or exported shell variables                     | `https://SERVER_NAME`; secure cookies on                                   |
+| `launch.sh`                                                    | Sources `.env`, copying `example.env` if missing               | Chooses the HTTP/HTTPS defaults above; explicit values win                 |
+| Combined Docker image                                          | `docker run --env-file runtime.env` or `-e`                    | Local HTTP origins; secure cookies off                                     |
+| Apptainer                                                      | Explicit `--env-file runtime.env` or `--env` with `--cleanenv` | Local HTTP origins; secure cookies off                                     |
 
 For combined Docker and Apptainer deployments, a project `.env` is not loaded
 automatically. Pass a runtime environment file explicitly. For example, for local
@@ -336,24 +336,25 @@ the old API is still running, using the candidate image's migration command:
 2. Copy the public key from the **currently running API**, before rebuilding or
    replacing it. Substitute its actual container name below:
 
-   ```bash
-   docker cp ezbids-api:/app/api/ezbids.pub /tmp/ezbids-legacy-guest.pub
-   ```
+    ```bash
+    docker cp ezbids-api:/app/api/ezbids.pub /tmp/ezbids-legacy-guest.pub
+    ```
 
 3. Build the candidate API image while the old service continues running. Using
    your deployment's Compose file, run this one-shot command against the same
    database. It does not start the API or process uploads:
 
-   ```bash
-   docker compose run --rm --no-deps \
-     -v /tmp/ezbids-legacy-guest.pub:/migration/guest.pub:ro \
-     api bash -lc '../node_modules/.bin/tsc && node preserve-guest-key.js --public-key /migration/guest.pub'
-   ```
+    ```bash
+    docker compose run --rm --no-deps \
+      -v /tmp/ezbids-legacy-guest.pub:/migration/guest.pub:ro \
+      api bash -lc '../node_modules/.bin/tsc && node preserve-guest-key.js --public-key /migration/guest.pub'
+    ```
 
-   Repeat for each old signing key if API replicas used different images. The
-   import is an idempotent atomic upsert and stores public keys only. A failed
-   import leaves the running old API untouched; stop the rollout and correct it
-   before replacing any service. Never export or print private keys.
+    Repeat for each old signing key if API replicas used different images. The
+    import is an idempotent atomic upsert and stores public keys only. A failed
+    import leaves the running old API untouched; stop the rollout and correct it
+    before replacing any service. Never export or print private keys.
+
 4. Schedule API replacement after active uploads have finished. A single-instance
    replacement has an availability gap; these scripts do not implement rolling
    deployment. The new API listens (and passes health checks) only after database
@@ -439,9 +440,9 @@ up as it will build multiple containers at once.
 ### TODO
 
 - [ ] In a separate conversion fix, exclude `derivatives/` trees from input
-  discovery, including after archive extraction. FreeSurfer registration `.dat`
-  files inside derivatives are currently mistaken for MEG recordings. Cover this
-  case with a regression test; keep the fix outside the local-login feature branch.
+      discovery, including after archive extraction. FreeSurfer registration `.dat`
+      files inside derivatives are currently mistaken for MEG recordings. Cover this
+      case with a regression test; keep the fix outside the local-login feature branch.
 
 ### Authors
 

@@ -5,8 +5,8 @@
                 <el-col :xs="0" :md="1" />
                 <el-col :xs="24" :md="22">
                     <el-menu class="menu" :ellipsis="false" mode="horizontal">
-                        <el-menu-item index="0" class="menu-item">ezBIDS</el-menu-item>
-                        <div style="flex-grow: 1"></div>
+                        <el-menu-item index="0" class="menu-item"> ezBIDS </el-menu-item>
+                        <div style="flex-grow: 1" />
                         <el-menu-item index="1" class="menu-item" @click="openBrainLifeTeamPage">
                             <el-icon>
                                 <font-awesome-icon :icon="['fas', 'arrow-up-right-from-square']" />
@@ -14,15 +14,16 @@
                             TEAM
                         </el-menu-item>
                         <el-menu-item v-if="authState.config.mode === 'local' && !authState.user" index="login">
-                            <router-link to="/login">Log in / Register</router-link>
+                            <router-link to="/login"> Log in / Register </router-link>
                         </el-menu-item>
                         <el-menu-item index="2" class="menu-item">
                             <el-button
                                 type="text"
                                 style="font-size: var(--el-font-size-extra-large); font-family: unset; color: #3482e9"
                                 @click="redirectToBrainlifeAuth"
-                                >{{ !hasAuth || hasJWT ? 'GET STARTED' : 'LOG IN / REGISTER' }}</el-button
                             >
+                                {{ !hasAuth || hasJWT ? 'GET STARTED' : 'LOG IN / REGISTER' }}
+                            </el-button>
                         </el-menu-item>
                     </el-menu>
                 </el-col>

@@ -120,6 +120,8 @@ export function isAuthenticated() {
             return Boolean(localStorage.getItem('jwt'));
         case 'local':
             return Boolean(authState.user);
+        default:
+            return false;
     }
 }
 

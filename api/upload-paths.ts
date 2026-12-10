@@ -57,6 +57,7 @@ export function storeUploads(workdir: string, sessionId: string, files: any[], p
         // Validate the entire batch before moving any file.
         const plans = uploaded.map((file, index) => {
             let relative = names[index];
+            // eslint-disable-next-line no-control-regex -- reject control characters in upload paths
             if (typeof relative !== 'string' || /[\\\x00-\x1f\x7f]/.test(relative) || /^[a-z]:/i.test(relative)) {
                 throw badRequest('Invalid relative upload path');
             }
@@ -100,6 +101,7 @@ export function storeUploads(workdir: string, sessionId: string, files: any[], p
             try {
                 fs.unlinkSync(file.path);
             } catch (error) {
+                // eslint-disable-next-line no-unsafe-finally -- cleanup failures must not be swallowed
                 if (!missing(error)) throw error;
             }
         }

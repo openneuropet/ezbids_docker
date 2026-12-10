@@ -1,112 +1,110 @@
 name: Test Apptainer Build Local
 
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
-  workflow_run:
-    workflows: ["Docker Build (Local)"]
-    types:
-      - completed
-  workflow_dispatch:  # Allow manual triggering
+    push:
+        branches: [master]
+    pull_request:
+        branches: [master]
+    workflow_run:
+        workflows: ['Docker Build (Local)']
+        types:
+            - completed
+    workflow_dispatch: # Allow manual triggering
 
 jobs:
-  Test-Apptainer-Local-Uploads-and-Build:
-    # Keep the runner version used before the ubuntu-latest migration to 26.04.
-    runs-on: ubuntu-24.04
-    if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
-    
-    env:
-      COMPOSE_FILE: ./docker-compose.yml
-      REGISTRY_PREFIX: docker.io/library
-      SERVER_NAME: localhost
+    Test-Apptainer-Local-Uploads-and-Build:
+        # Keep the runner version used before the ubuntu-latest migration to 26.04.
+        runs-on: ubuntu-24.04
+        if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true  # Ensure we get the submodule info
+        env:
+            COMPOSE_FILE: ./docker-compose.yml
+            REGISTRY_PREFIX: docker.io/library
+            SERVER_NAME: localhost
 
-      - name: Set repository name
-        run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  submodules: true # Ensure we get the submodule info
 
-      - name: Cache test data
-        uses: actions/cache@v4
-        id: test-data-cache
-        with:
-          path: test/test_data
-          key: test-data-${{ hashFiles('.gitmodules') }}
-          restore-keys: |
-            test-data-
+            - name: Set repository name
+              run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
-      - name: Get test data if not cached
-        if: steps.test-data-cache.outputs.cache-hit != 'true'
-        run: |
-          make get-test-data
+            - name: Cache test data
+              uses: actions/cache@v4
+              id: test-data-cache
+              with:
+                  path: test/test_data
+                  key: test-data-${{ hashFiles('.gitmodules') }}
+                  restore-keys: |
+                      test-data-
 
-      - name: Setup environment
-        run: |
-          # copy the example.env to .env
-          cp example.env .env
+            - name: Get test data if not cached
+              if: steps.test-data-cache.outputs.cache-hit != 'true'
+              run: |
+                  make get-test-data
 
-          # Update .env to use the hostname
-          sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
-          
+            - name: Setup environment
+              run: |
+                  # copy the example.env to .env
+                  cp example.env .env
 
-      - name: Clean Up some More Space
-        run: bash .github/scripts/util_free_space.sh
+                  # Update .env to use the hostname
+                  sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
 
-      - name: Setup Apptainer
-        run: |
-          sudo apt update
-          sudo apt install -y software-properties-common
-          sudo add-apt-repository -y ppa:apptainer/ppa
-          sudo apt update
-          sudo apt install -y apptainer
-          
-          apptainer --version
-      
-      - name: Build Single Docker Image
-        run: |
-          docker build -f EverythingDockerfile -t ezbids-everything .
+            - name: Clean Up some More Space
+              run: bash .github/scripts/util_free_space.sh
 
-      - name: Build Apptainer Image
-        run: |
-          apptainer build ezbids-everything.sif docker-daemon://ezbids-everything:latest
+            - name: Setup Apptainer
+              run: |
+                  sudo apt update
+                  sudo apt install -y software-properties-common
+                  sudo add-apt-repository -y ppa:apptainer/ppa
+                  sudo apt update
+                  sudo apt install -y apptainer
 
-      - name: Run Apptainer Image
-        run: |
-          apptainer instance run --fakeroot --writable-tmpfs --cleanenv --no-home ezbids-everything.sif ezbids-everything
+                  apptainer --version
 
-      - name: Install uv
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+            - name: Build Single Docker Image
+              run: |
+                  docker build -f EverythingDockerfile -t ezbids-everything .
 
-      - name: Verify uv installation
-        run: uv --version
+            - name: Build Apptainer Image
+              run: |
+                  apptainer build ezbids-everything.sif docker-daemon://ezbids-everything:latest
 
-      - name: Wait for the Apptainer API to be ready
-        run: |
-          curl --fail --silent --show-error --output /dev/null \
-            --retry 30 --retry-connrefused --retry-delay 2 --retry-max-time 60 --max-time 2 \
-            http://127.0.0.1:8082/health
+            - name: Run Apptainer Image
+              run: |
+                  apptainer instance run --fakeroot --writable-tmpfs --cleanenv --no-home ezbids-everything.sif ezbids-everything
 
-      - name: Run upload test
-        run: |
-          make test-upload
+            - name: Install uv
+              run: |
+                  curl -LsSf https://astral.sh/uv/install.sh | sh
+                  echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
-      - name: Verify Apptainer image is running after upload 
-        run: |
-          apptainer instance list | grep ezbids-everything
-          if [ $? -ne 0 ]; then
-            echo "Apptainer image is not running"
-            exit 1
-          fi
-      
-      - name: Push Images
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
-        run: |
-          docker login ${{ secrets.DOCKER_USERNAME }} ${{ secrets.DOCKER_PASSWORD }}
-          make docker-push-everything
+            - name: Verify uv installation
+              run: uv --version
 
+            - name: Wait for the Apptainer API to be ready
+              run: |
+                  curl --fail --silent --show-error --output /dev/null \
+                    --retry 30 --retry-connrefused --retry-delay 2 --retry-max-time 60 --max-time 2 \
+                    http://127.0.0.1:8082/health
+
+            - name: Run upload test
+              run: |
+                  make test-upload
+
+            - name: Verify Apptainer image is running after upload
+              run: |
+                  apptainer instance list | grep ezbids-everything
+                  if [ $? -ne 0 ]; then
+                    echo "Apptainer image is not running"
+                    exit 1
+                  fi
+
+            - name: Push Images
+              if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+              run: |
+                  docker login ${{ secrets.DOCKER_USERNAME }} ${{ secrets.DOCKER_PASSWORD }}
+                  make docker-push-everything

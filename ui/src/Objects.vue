@@ -50,7 +50,8 @@
                                 type="info"
                                 size="mini"
                                 :title="'Series#' + o.series_idx + ' ' + o._SeriesDescription"
-                                >#{{ o.series_idx }}</el-tag
+                            >
+                                #{{ o.series_idx }} </el-tag
                             >&nbsp;
                             <datatype :type="o._type" :series_idx="o.series_idx" :entities="o._entities" />
                             <small v-if="o._type == 'exclude'">&nbsp;({{ o._SeriesDescription }})</small>
@@ -121,14 +122,14 @@
             <div v-if="so && sess">
                 <el-form label-width="200px">
                     <el-form-item>
-                        <el-checkbox v-model="so.exclude" data-testid="object-exclude" @change="update(so)"
-                            >Exclude this object</el-checkbox
-                        >
+                        <el-checkbox v-model="so.exclude" data-testid="object-exclude" @change="update(so)">
+                            Exclude this object
+                        </el-checkbox>
                     </el-form-item>
                     <div v-if="isExcluded(so)" style="margin-bottom: 5px">
-                        <el-alert :closable="false" type="info"
-                            >This object will be excluded from the BIDS output</el-alert
-                        >
+                        <el-alert :closable="false" type="info">
+                            This object will be excluded from the BIDS output
+                        </el-alert>
                     </div>
                     <el-form-item v-if="so.series_idx" label="Series Desc">
                         {{ so._SeriesDescription }}
@@ -177,7 +178,7 @@
                             style="width: 100%"
                             @change="update(so)"
                         >
-                            <el-option value="">(Use Series Default)</el-option>
+                            <el-option value=""> (Use Series Default) </el-option>
                             <el-option-group v-for="type in bidsSchema.datatypes" :key="type.label" :label="type.label">
                                 <el-option v-for="subtype in type.options" :key="subtype.value" :value="subtype.value">
                                     {{ type.label }} / {{ subtype.label }}
@@ -227,8 +228,7 @@
                                     :key="o.idx"
                                     :label="intendedForLabel(o)"
                                     :value="o.idx"
-                                >
-                                </el-option>
+                                />
                             </el-select>
                         </el-form-item>
                         <p style="margin-left: 200px">
@@ -253,8 +253,7 @@
                                         size="small"
                                         style="width: 100%"
                                         @change="update(so)"
-                                    >
-                                    </el-select>
+                                    />
                                 </el-form-item>
                                 <p style="margin-left: 200px">
                                     <small
@@ -283,8 +282,7 @@
                                         size="small"
                                         style="width: 100%"
                                         @change="update(so)"
-                                    >
-                                    </el-select>
+                                    />
                                 </el-form-item>
                                 <p style="margin-left: 200px">
                                     <small
@@ -402,15 +400,6 @@ import { defineComponent } from 'vue';
 import datatype from './components/datatype.vue';
 import ModalityForm from './components/modalityForm.vue';
 
-import anatYaml from '../src/assets/schema/rules/sidecars/anat.yaml';
-import funcYaml from '../src/assets/schema/rules/sidecars/func.yaml';
-import fmapYaml from '../src/assets/schema/rules/sidecars/fmap.yaml';
-import dwiYaml from '../src/assets/schema/rules/sidecars/dwi.yaml';
-import aslYaml from '../src/assets/schema/rules/sidecars/asl.yaml';
-import petYaml from '../src/assets/schema/rules/sidecars/pet.yaml';
-import megYaml from '../src/assets/schema/rules/sidecars/meg.yaml';
-import metadataInfo from '../src/assets/schema/rules/sidecars/metadata.yaml';
-
 import { IObject, Session, OrganizedSession, OrganizedSubject } from './store';
 import { prettyBytes } from './filters';
 import {
@@ -439,6 +428,7 @@ interface Section {
 export default defineComponent({
     components: {
         datatype,
+        ModalityForm,
         Splitpanes,
         Pane,
         AsyncImageLink,
@@ -482,7 +472,7 @@ export default defineComponent({
         //subject needs to be an object
         findSessionFromString(sub: string, ses: string) {
             const subject = this.findSubjectFromString(sub);
-            return subject.sessions.find((s: Session) => s.session == ses);
+            return subject.sessions.find((s: Session) => s.session === ses);
         },
 
         excludeSubject(sub: string, b: boolean) {
@@ -490,7 +480,7 @@ export default defineComponent({
                 const subject = this.findSubjectFromString(sub);
                 subject.exclude = b;
             } else {
-                const o_subs = this.ezbids._organized.filter((e: OrganizedSubject) => e.sub == sub);
+                const o_subs = this.ezbids._organized.filter((e: OrganizedSubject) => e.sub === sub);
                 o_subs.forEach((o_sub: OrganizedSubject) => {
                     o_sub.sess.forEach((ses) => {
                         ses.objects.forEach((obj) => {
@@ -521,9 +511,9 @@ export default defineComponent({
                 const session = this.findSessionFromString(sub, ses);
                 if (session) session.exclude = b;
             } else {
-                const o_subs = this.ezbids._organized.filter((e: OrganizedSubject) => e.sub == sub);
+                const o_subs = this.ezbids._organized.filter((e: OrganizedSubject) => e.sub === sub);
                 o_subs.forEach((o_sub: OrganizedSubject) => {
-                    const o_ses = o_sub.sess.filter((s) => s.sess == ses);
+                    const o_ses = o_sub.sess.filter((s) => s.sess === ses);
                     o_ses.forEach((ses) => {
                         ses.objects.forEach((obj) => {
                             obj.exclude = b;
@@ -576,11 +566,11 @@ export default defineComponent({
         },
 
         getDefault(o: IObject, entity: string): string {
-            if (entity == 'subject') {
+            if (entity === 'subject') {
                 //default subject name only comes from subject
                 const subject = this.findSubject(o);
                 return subject.subject;
-            } else if (entity == 'session') {
+            } else if (entity === 'session') {
                 //default session name only comes from session
                 const subject = this.findSubject(o);
                 const session = this.findSession(subject, o);
@@ -605,7 +595,7 @@ export default defineComponent({
             let l = '#' + series.series_idx + ' ';
             l += o._type;
             for (let k in o._entities) {
-                if (k == 'subject' || k == 'session') continue;
+                if (k === 'subject' || k === 'session') continue;
                 if (!o._entities[k]) continue;
                 l += ' ' + k + '-' + o._entities[k];
             }
@@ -662,7 +652,7 @@ export default defineComponent({
 
             if (o._type.startsWith('func/')) {
                 const series = this.ezbids.series[o.series_idx];
-                if (entities_requirement['task'] && !o.entities.task && !series?.entities.task) {
+                if (entities_requirement.task && !o.entities.task && !series?.entities.task) {
                     o.validationErrors.push(
                         'task entity label is required for func/bold but not set on Series Mapping page, nor overridden.'
                     );
