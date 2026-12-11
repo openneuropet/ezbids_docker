@@ -2,13 +2,21 @@
 
 These tests run Chrome against a disposable, containerized UI, API, MongoDB and conversion handler built from the
 current tracked working-tree sources. The browser selects a directory, uploads the original DICOMs, edits dataset and
-subject labels and PET metadata, advances through each wizard page, finalizes, and clicks Download BIDS. Both guest and
-registered-account workflows run. The account test also logs out/in, reopens its session, and verifies a second account
+subject labels, advances through each wizard page, finalizes, and clicks Download BIDS. Each public series runs separately
+as a guest and as a registered account. The account test also logs out/in, reopens its session, and verifies a second account
 cannot browse or open it.
 
-Passing requires a recognized validator JSON report with zero errors, the expected number of downloaded NIfTI images,
-and the metadata values actually saved in their JSON sidecars. A finished conversion or an empty dataset cannot pass.
+Each conversion must return a validator report with zero errors and a downloadable ZIP with the expected BIDS path,
+NIfTI dimensions, complete voxel payload and matching JSON sidecar.
 Validator warnings are permitted, matching the application's current `--ignoreWarnings` invocation.
+
+| Fixture | DICOM input | Download checks |
+| --- | --- | --- |
+| NIH PET phantom | 35 GE Advance slices from NIMH | One 128 × 128 × 35 PET image and the tracer, timing and reconstruction metadata entered in the form |
+| Siemens T1w | 96 compressed DICOMs from [dcm_qa_xa30i](https://github.com/neurolabusc/dcm_qa_xa30i/tree/c9179c2fd2aa2b371dcefc1a7bb31117b2b5685e/In/6001_anat-T1w_acq-tfl) | One 96 × 128 × 128 T1w image with the source echo and repetition times |
+| NIH BOLD | Two EPI mosaic DICOMs from [dcm_qa_nih](https://github.com/neurolabusc/dcm_qa_nih/tree/d302d6e241dda747b79ee1724ada3200179755a2/In/20180918Si/mr_0003) | One 72 × 72 × 5 × 2 BOLD image, both volumes, task label `qa`, and source echo and repetition times |
+
+The BOLD case checks the short-run warning in Dataset Review and re-includes the acquisition before finalizing.
 
 ## Login and private session history
 
@@ -23,7 +31,7 @@ this test.
 
 ## Run
 
-Install Docker with Compose v2 (`up --wait` support), Chrome or Chromium, and uv. From the repository root, run:
+Install Git, Docker with Compose v2 (`up --wait` support), Chrome or Chromium, and uv. From the repository root, run:
 
 ```bash
 make test-functional
@@ -35,7 +43,13 @@ conversion tools. `EZBIDS_E2E_API_BASE` and `EZBIDS_E2E_UI_BASE` also accept ima
 
 The first run downloads the 110 MiB public PET phantom archive from S3, checks its pinned SHA256, and extracts
 35 GE Advance DICOMs into `ezbids-phantoms-cache` under the system temporary directory. Subsequent runs verify
-and reuse the cache. Set `EZBIDS_E2E_DATA` to supply another input directory. Keep source DICOMs and archives outside Git.
+and reuse the cache. For each MRI fixture the suite checks out only the specified DICOM files from the pinned
+Git revision into a pytest temporary directory. Both users share those inputs. To run one fixture, for example:
+
+```bash
+EZBIDS_E2E_PYTEST_ARGS='-k bold' make test-functional
+```
+
 `test/functional/fetch_phantoms.py` also accepts `--cache-dir` and `--archive` for an existing download.
 `test/gettestdata` and `test/createmixedfolder` use the same fetcher for PET inputs.
 
@@ -56,7 +70,7 @@ disabled. The handler retains access to the application's public Cognitive Atlas
 separate bridge for loopback browser access. The browser blocks external HTTP(S) requests while permitting the loopback
 app. No OpenNeuro transfer is attempted.
 
-The GitHub Actions **Full browser functional tests** workflow runs this public phantom scenario on pull requests to
+The GitHub Actions **Full browser functional tests** workflow runs the same suite on pull requests to
 `master`, pushes to `master`, and manual dispatch.
 It retains diagnostics for seven days. Local runs do not publish artifacts.
 
@@ -71,8 +85,8 @@ series description (or anchored description pattern), datatype, entity values, m
 Values must describe the actual acquisition. The supplied profile documents its source and timing choices.
 `{"type":"string","value":"n/a"}` selects a permitted alternative type before entering the value; array values are
 entered through the form as comma-separated text. `expected_metadata_edits` requires a field that is absent before
-editing, so the test exercises missing metadata entry. The default profile is for the selected single series, not the
-entire archive.
+editing. Set `expected_outputs` to check exact ZIP paths, NIfTI shapes and sidecar fields. Passing `--data` alone
+uses the PET phantom profile.
 
 Focused assertions and fixture checks can run without Docker or a browser:
 
