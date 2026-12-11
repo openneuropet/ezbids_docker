@@ -2,6 +2,7 @@
 [![Docker Build (Nginx)](https://github.com/openneuropet/ezbids_docker/actions/workflows/docker-build-nginx.yml/badge.svg)](https://github.com/openneuropet/ezbids_docker/actions/workflows/docker-build-nginx.yml)
 [![Test Local Upload](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-upload-local.yml/badge.svg)](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-upload-local.yml)
 [![Test Nginx Upload](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-upload-nginx.yml/badge.svg)](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-upload-nginx.yml)
+[![Full browser functional tests](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-browser-functional.yml/badge.svg)](https://github.com/openneuropet/ezbids_docker/actions/workflows/test-browser-functional.yml)
 
 # THIS FORK INCLUDES ADDITIONAL SUPPORT SPECIFICALLY FOR PET ([ORIGINAL PROJECT](https://github.com/brainlife/ezbids_docker))
 
