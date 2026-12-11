@@ -1,0 +1,27 @@
+{
+    "dataset_name": "Siemens XA30 T1w QA",
+    "readme": "Public neurolabusc/dcm_qa_xa30i anatomical QA acquisition.",
+    "source": {
+        "repository": "neurolabusc/dcm_qa_xa30i",
+        "revision": "c9179c2fd2aa2b371dcefc1a7bb31117b2b5685e",
+        "directory": "In/6001_anat-T1w_acq-tfl",
+        "pattern": "*.dcm.gz",
+        "files": 96
+    },
+    "subjects": [{ "subject": "xa30", "sessions": [""] }],
+    "series": [
+        {
+            "description": "anat-T1w_acq-tfl",
+            "datatype": "anat/T1w",
+            "require_detected": true
+        }
+    ],
+    "expected_images": 1,
+    "expected_modality": "anat",
+    "expected_outputs": {
+        "bids/sub-xa30/anat/sub-xa30_acq-tfl_T1w.nii.gz": {
+            "shape": [96, 128, 128],
+            "sidecar": { "Manufacturer": "Siemens", "RepetitionTime": 1.8, "EchoTime": 0.00241 }
+        }
+    }
+}

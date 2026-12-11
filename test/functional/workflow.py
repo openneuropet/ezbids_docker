@@ -136,6 +136,7 @@ def inspect_nifti(archive, image):
                 f"Truncated NIfTI voxel payload: {image} "
                 f"({actual_size} bytes, expected at least {expected_size})"
             )
+            return list(shape)
     except (OSError, EOFError, zlib.error, struct.error) as error:
         raise AssertionError(f"Invalid NIfTI download {image}: {error}") from error
 
@@ -147,6 +148,9 @@ def inspect_download(archive_path, profile):
         names = archive.namelist()
         images = [name for name in names if name.endswith((".nii", ".nii.gz"))]
         assert len(images) == profile["expected_images"], images
+        outputs = profile.get("expected_outputs")
+        if outputs is not None:
+            assert set(images) == set(outputs), f"Unexpected BIDS image paths: {images}"
         modality = profile.get("expected_modality")
         if modality:
             assert all(f"/{modality}/" in name for name in images), images
@@ -171,9 +175,17 @@ def inspect_download(archive_path, profile):
                 f"Invalid subject/session path: {image}"
             )
             actual_sessions.add((subjects[0], sessions[0] if sessions else ""))
-            inspect_nifti(archive, image)
+            shape = inspect_nifti(archive, image)
             stem = image[:-7] if image.endswith(".nii.gz") else image[:-4]
-            sidecars.append(json.loads(archive.read(stem + ".json")))
+            sidecar = json.loads(archive.read(stem + ".json"))
+            sidecars.append(sidecar)
+            if outputs is not None:
+                expected = outputs[image]
+                assert shape == expected["shape"], f"{image}: unexpected shape {shape}"
+                for key, value in expected.get("sidecar", {}).items():
+                    assert (
+                        sidecar.get(key) == value
+                    ), f"{image}: {key}={sidecar.get(key)!r}, expected {value!r}"
         assert actual_sessions == expected_sessions, (
             f"Downloaded subject/session labels {actual_sessions} do not match {expected_sessions}"
         )

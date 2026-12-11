@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from fetch_dcm_qa import fetch_dcm_qa
+from fetch_phantoms import fetch_phantoms
 from selenium import webdriver
 from selenium.common.exceptions import (
     StaleElementReferenceException,
@@ -211,16 +213,28 @@ def config():
     }
 
 
-@pytest.fixture(scope="module")
-def conversion_fixture():
-    data = Path(os.environ["EZBIDS_E2E_DATA"]).expanduser().resolve(strict=True)
-    assert data.is_dir() and any(data.rglob("*")), "Empty upload fixture"
-    profile = load_profile(
-        os.environ.get(
-            "EZBIDS_E2E_PROFILE", Path(__file__).parent / "profiles/pet-phantom.json"
+PROFILE_DIR = Path(__file__).parent / "profiles"
+CONVERSION_CASES = (
+    [Path(os.environ["EZBIDS_E2E_PROFILE"])]
+    if os.environ.get("EZBIDS_E2E_PROFILE")
+    else [PROFILE_DIR / f"{name}.json" for name in ("pet-phantom", "t1w", "bold")]
+)
+
+
+@pytest.fixture(scope="module", params=CONVERSION_CASES, ids=lambda path: path.stem)
+def conversion_fixture(request, tmp_path_factory):
+    path = request.param
+    profile = load_profile(path)
+    if os.environ.get("EZBIDS_E2E_DATA"):
+        data = Path(os.environ["EZBIDS_E2E_DATA"]).expanduser().resolve(strict=True)
+    elif path.resolve().parent == PROFILE_DIR.resolve() and "source" in profile:
+        data = fetch_dcm_qa(
+            profile["source"], tmp_path_factory.mktemp(path.stem) / "checkout"
         )
-    )
-    return data, profile
+    else:
+        data = fetch_phantoms()
+    assert data.is_dir() and any(data.rglob("*")), "Empty upload fixture"
+    return path.stem, data, profile
 
 
 @pytest.fixture
@@ -390,8 +404,8 @@ def test_local_account_login_and_session_history(config, browser_factory):
 def test_upload_edit_finalize_validate_and_download(
     config, browser_factory, conversion_fixture, identity
 ):
-    browser = browser_factory(identity)
-    data, profile = conversion_fixture
+    case, data, profile = conversion_fixture
+    browser = browser_factory(f"{case}-{identity}")
     credentials = browser.register() if identity == "account" else None
     if credentials:
         browser.click(selector("sessions-new"))
@@ -408,7 +422,8 @@ def test_upload_edit_finalize_validate_and_download(
     original = browser.report("ezBIDS_core.json")
     assert original.get("objects"), "Preprocessing produced no acquisitions"
     edits = profile.get("expected_metadata_edits", [])
-    assert edits, "Profile must exercise at least one missing metadata field"
+    if any(series.get("metadata") for series in profile["series"]):
+        assert edits, "Metadata editing must exercise at least one missing field"
     raw_sidecars = [
         item["sidecar"]
         for obj in original["objects"]
@@ -475,7 +490,10 @@ def test_upload_edit_finalize_validate_and_download(
         current = browser.visible(selector("series-datatype") + " input").get_attribute(
             "value"
         )
-        if current != series["datatype"]:
+        if series.get("require_detected"):
+            detected = original["series"][int(row.get_attribute("data-series-index"))]
+            assert detected["type"] == series["datatype"], detected["SeriesDescription"]
+        elif current != series["datatype"]:
             browser.choose(
                 selector("series-datatype"),
                 series.get("datatype_label", "PET"),
@@ -483,14 +501,21 @@ def test_upload_edit_finalize_validate_and_download(
             )
         for entity, value in series.get("entities", {}).items():
             browser.fill(f'{selector("series-entity")}[data-entity="{entity}"]', value)
-        edit_metadata(browser, series)
+        if series.get("metadata"):
+            edit_metadata(browser, series)
     browser.next("event")
     browser.next("object")
     object_rows = browser.driver.find_elements(By.CSS_SELECTOR, selector("object-row"))
     assert object_rows, "No acquisitions on Dataset Review"
-    for checkbox in browser.driver.find_elements(
-        By.CSS_SELECTOR, selector("object-exclude") + " input"
-    ):
+    for row in object_rows:
+        row.click()
+        checkbox = browser.visible(selector("object-exclude")).find_element(
+            By.TAG_NAME, "input"
+        )
+        if warning := profile.get("reinclude_warning"):
+            assert checkbox.is_selected(), "Expected short acquisition to be excluded"
+            assert warning in browser.driver.find_element(By.TAG_NAME, "body").text
+            browser.click(selector("object-exclude"))
         assert not checkbox.is_selected(), "Fixture acquisition was excluded"
     browser.next("deface")
     browser.next("participant")
