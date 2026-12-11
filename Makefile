@@ -22,7 +22,7 @@ test-upload: setup-test
 	cd test && uv run --no-sync python -m pytest upload_flat_folder_of_dicoms.py -v -s
 
 # Full browser workflow against an isolated container stack (see test/functional/README.md).
-test-functional:
+test-functional: setup-test
 	test/functional/run.sh
 
 test-login:

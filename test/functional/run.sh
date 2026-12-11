@@ -12,12 +12,12 @@ auth_only=false
 
 usage() {
     cat <<'EOF'
-Usage: test/functional/run.sh --data DIRECTORY [--profile PROFILE.json] [--artifacts DIRECTORY]
+Usage: test/functional/run.sh [--data DIRECTORY] [--profile PROFILE.json] [--artifacts DIRECTORY]
        test/functional/run.sh --auth-only [--artifacts DIRECTORY]
 
 Runs host Selenium pytest against fresh source images and isolated container data.
 --auth-only runs the local account workflow without the conversion handler or DICOMs.
-The data directory is read by the browser test and is never mounted into a container.
+Without --data, the full suite fetches and verifies the public PET phantom.
 Use EZBIDS_E2E_DATA, EZBIDS_E2E_PROFILE, EZBIDS_E2E_ARTIFACTS, EZBIDS_E2E_PYTHON,
 or EZBIDS_E2E_STARTUP_TIMEOUT to supply the corresponding defaults.
 EZBIDS_E2E_PYTEST_ARGS supplies additional pytest arguments (for example, -x).
@@ -54,7 +54,8 @@ test_path=test/functional/test_browser_workflow.py
 if [[ $auth_only == true ]]; then
     test_path+=::test_local_account_login_and_session_history
 else
-    if [[ -z $data || ! -d $data ]]; then
+    if [[ -z $data ]]; then data=$("$python" "$repo_root/test/functional/fetch_phantoms.py"); fi
+    if [[ ! -d $data ]]; then
         echo 'Provide an existing input directory with --data or EZBIDS_E2E_DATA.' >&2
         exit 2
     fi
@@ -65,6 +66,7 @@ else
     services+=(handler)
 fi
 command -v docker >/dev/null
+export DOCKER_DEFAULT_PLATFORM=${DOCKER_DEFAULT_PLATFORM:-linux/amd64}
 docker compose version >/dev/null
 docker info >/dev/null
 run_dir=$(mktemp -d /tmp/ezbids-e2e.XXXXXXXX)
@@ -144,6 +146,13 @@ for name in filter(None, paths):
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
 PY
+
+if [[ $auth_only == false && -z ${EZBIDS_E2E_HANDLER_BASE:-} ]]; then
+    export EZBIDS_E2E_HANDLER_BASE="$run_id:handler-base"
+    images+=("$EZBIDS_E2E_HANDLER_BASE")
+    docker build -f "$repo_root/handler/Dockerfile" -t "$EZBIDS_E2E_HANDLER_BASE" \
+        "$EZBIDS_E2E_BUILD_CONTEXT" 2>&1 | tee "$artifacts/handler-base.log"
+fi
 
 # Reuse dependencies only when every installed locked package has the expected
 # version. Changed manifests fall back to a lockfile install during image build.
@@ -228,7 +237,7 @@ DOCKER
 "${compose[@]}" config >"$artifacts/compose.yml"
 compose_ready=true
 "${compose[@]}" build --pull=false "${services[@]}" 2>&1 | tee "$artifacts/build.log"
-"${compose[@]}" up --detach --no-build --pull never --wait --wait-timeout "$wait_timeout" "${services[@]}" 2>&1 | tee "$artifacts/startup.log"
+"${compose[@]}" up --detach --no-build --pull missing --wait --wait-timeout "$wait_timeout" "${services[@]}" 2>&1 | tee "$artifacts/startup.log"
 
 "$python" - "$EZBIDS_E2E_API_URL/health" "$EZBIDS_E2E_UI_URL" <<'PY'
 import sys
