@@ -51,6 +51,9 @@ jobs:
                   # Update .env to use the hostname
                   sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
 
+            - name: Check required host ports
+              run: bash .github/scripts/check-compose-ports.sh
+
             - name: Build or load images
               run: |
                   docker compose -f ${{ env.COMPOSE_FILE }} build
