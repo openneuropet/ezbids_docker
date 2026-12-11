@@ -23,41 +23,24 @@ this test.
 
 ## Run
 
-Install Docker with Compose v2 (`up --wait` support), Chrome or Chromium, and the Python test dependencies:
+Install Docker with Compose v2 (`up --wait` support), Chrome or Chromium, and uv. From the repository root, run:
 
 ```bash
-make setup-test
+make test-functional
 ```
 
-Selenium uses chromedriver from `PATH` or its driver cache; set `CHROMEDRIVER` to an explicit executable if needed.
-`EZBIDS_E2E_BROWSER_BINARY` selects a Chromium binary. Its first run may download the driver. The runner uses the
-existing `openneuropet/ezbids-{api,handler,ui}:latest` images for system tools and locked dependencies, and builds thin
-layers containing the current app sources. Pull or build these base images beforehand. Override them using
-`EZBIDS_E2E_API_BASE`, `EZBIDS_E2E_HANDLER_BASE`, and `EZBIDS_E2E_UI_BASE` to use specific tags or digests.
+The target installs the locked Python dependencies, builds the conversion handler from this checkout, and pulls
+missing API, UI, and MongoDB images. Set `EZBIDS_E2E_HANDLER_BASE` to reuse a prebuilt handler with the current
+conversion tools. `EZBIDS_E2E_API_BASE` and `EZBIDS_E2E_UI_BASE` also accept image tags or digests.
 
-Prepare the small public PET fixture:
+The first run downloads the 110 MiB public PET phantom archive from S3, checks its pinned SHA256, and extracts
+35 GE Advance DICOMs into `ezbids-phantoms-cache` under the system temporary directory. Subsequent runs verify
+and reuse the cache. Set `EZBIDS_E2E_DATA` to supply another input directory. Keep source DICOMs and archives outside Git.
+`test/functional/fetch_phantoms.py` also accepts `--cache-dir` and `--archive` for an existing download.
+`test/gettestdata` and `test/createmixedfolder` use the same fetcher for PET inputs.
 
-```bash
-test/.venv/bin/python test/functional/fetch_phantoms.py
-```
-
-This downloads the public 110 MiB archive referenced by PET2BIDS's phantom script, checks its pinned SHA256, and
-extracts only the 35 original GE Advance DICOMs (about 1.3 MiB) into `/tmp/ezbids-phantoms-cache/ge-advance-2d`. It
-rechecks cached files before reuse. `--cache-dir` and `--archive` support another cache or an already downloaded
-archive. S3 is the source for these DICOMs; download them when needed and keep only a disposable local cache outside
-the checkout. Do not commit source DICOMs or the downloaded archive. Git ignores local DICOM files, `sourcedata/`
-directories, and this phantom archive as an additional safeguard.
-`test/gettestdata` and `test/createmixedfolder` use this same S3 fetcher for PET inputs; no PET DICOM submodule is needed.
-
-```bash
-test/functional/run.sh --data /tmp/ezbids-phantoms-cache/ge-advance-2d
-```
-
-Equivalent Make entry point:
-
-```bash
-EZBIDS_E2E_DATA=/tmp/ezbids-phantoms-cache/ge-advance-2d make test-functional
-```
+Selenium can download the Chrome driver on first use. Set `CHROMEDRIVER` to select an installed driver or
+`EZBIDS_E2E_BROWSER_BINARY` to select a Chromium binary.
 
 Use `--artifacts /absolute/path` to choose the diagnostics directory. Otherwise the runner prints its unique directory
 under `/tmp`. It saves screenshots, validator/core/finalized JSON, the downloaded BIDS ZIP, container/build logs, JUnit
@@ -73,7 +56,8 @@ disabled. The handler retains access to the application's public Cognitive Atlas
 separate bridge for loopback browser access. The browser blocks external HTTP(S) requests while permitting the loopback
 app. No OpenNeuro transfer is attempted.
 
-The GitHub Actions **Full browser functional tests** workflow runs this same public phantom scenario on manual dispatch.
+The GitHub Actions **Full browser functional tests** workflow runs this public phantom scenario on pull requests to
+`master`, pushes to `master`, and manual dispatch.
 It retains diagnostics for seven days. Local runs do not publish artifacts.
 
 ## Other data
