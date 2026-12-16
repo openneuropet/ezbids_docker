@@ -59,8 +59,9 @@ RUN mkdir -p /app
 RUN cd /app && git clone https://github.com/bids-standard/bids-specification && \
     cd bids-specification && git checkout tags/$BIDS_VERSION
 
-#install ROBEX
-ADD https://www.nitrc.org/frs/download.php/5994/ROBEXv12.linux64.tar.gz//?i_agree=1&download_now=1 /
+# NITRC serves an anti-bot page to automated downloads. Pin the matching ROBEX 1.2 archive.
+ADD --checksum=sha256:879e84182fa532d4fd03589d87dad35f625ddcbb2f5eea68f5ec801103306769 \
+    https://raw.githubusercontent.com/neuroneural/nshor_docker/741d66e68d5420523bb8c71a1b91cdf22577a53e/ROBEXv12.linux64.tar.gz /ROBEXv12.linux64.tar.gz
 RUN tar -xzf /ROBEXv12.linux64.tar.gz
 ENV PATH /ROBEX:$PATH
 
@@ -141,8 +142,9 @@ RUN cd /tmp && curl -fLO https://github.com/rordenlab/dcm2niix/releases/latest/d
     && unzip /tmp/dcm2niix_lnx.zip \
     && mv dcm2niix /usr/local/bin
 
-# Install ROBEX
-ADD https://www.nitrc.org/frs/download.php/5994/ROBEXv12.linux64.tar.gz//?i_agree=1&download_now=1 /
+# Use the same pinned ROBEX 1.2 archive as the handler.
+ADD --checksum=sha256:879e84182fa532d4fd03589d87dad35f625ddcbb2f5eea68f5ec801103306769 \
+    https://raw.githubusercontent.com/neuroneural/nshor_docker/741d66e68d5420523bb8c71a1b91cdf22577a53e/ROBEXv12.linux64.tar.gz /ROBEXv12.linux64.tar.gz
 RUN tar -xzf /ROBEXv12.linux64.tar.gz
 ENV PATH /ROBEX:$PATH
 
