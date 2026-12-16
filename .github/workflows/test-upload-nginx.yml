@@ -11,13 +11,25 @@ on:
             - completed
     workflow_dispatch: # Allow manual triggering
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
-    Test-Nginx-Uploads:
-        runs-on: ubuntu-latest
+    select-runner:
         if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+        uses: ./.github/workflows/select-docker-runner.yml
+        secrets:
+            runner_status_token: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
+    Test-Nginx-Uploads:
+        needs: select-runner
+        runs-on: ${{ fromJSON(needs.select-runner.outputs.labels) }}
 
         env:
-            COMPOSE_FILE: ./docker-compose-nginx.yml
+            COMPOSE_FILE: ./docker-compose-nginx.yml:.github/compose.upload.yml
+            COMPOSE_PROJECT_NAME: ezbids-ci-upload
+            COMPOSE_PARALLEL_LIMIT: ${{ contains(needs.select-runner.outputs.labels, 'self-hosted') && '1' || '-1' }}
             REGISTRY_PREFIX: docker.io/library
             SERVER_NAME: localhost
             BRAINLIFE_USE_NGINX: 'true'
@@ -53,38 +65,21 @@ jobs:
                   sed -i "s/SERVER_NAME=.*/SERVER_NAME=localhost/" .env
                   sed -i "s/BRAINLIFE_USE_NGINX=.*/BRAINLIFE_USE_NGINX=true/" .env
 
+            - name: Remove services left by interrupted runs
+              run: docker compose down --volumes --remove-orphans
+
             - name: Check required host ports
               run: bash .github/scripts/check-compose-ports.sh
 
-            - name: Build or load base images
+            - name: Build images and pull missing runtime images
               run: |
-                  if [ -f mongo.tar ] && [ -f api.tar ] && [ -f handler.tar ]; then
-                    echo "Loading cached base images..."
-                    if ! docker load < mongo.tar || ! docker load < api.tar || ! docker load < handler.tar; then
-                      echo "Failed to load cached images, building instead..."
-                      docker compose -f ${{ env.COMPOSE_FILE }} build
-                    else
-                      rm mongo.tar api.tar handler.tar
-                    fi
-                  else
-                    echo "Building base images..."
-                    docker compose -f ${{ env.COMPOSE_FILE }} build
+                  if ! docker image inspect mongo:4.4.15 >/dev/null 2>&1; then
+                      docker compose pull mongodb
                   fi
-
-            - name: Build or load nginx images
-              run: |
-                  if [ -f ui-nginx.tar ] && [ -f nginx.tar ]; then
-                    echo "Loading cached nginx images..."
-                    if ! docker load < ui-nginx.tar || ! docker load < nginx.tar; then
-                      echo "Failed to load cached nginx images, building instead..."
-                      docker compose -f ${{ env.COMPOSE_FILE }} build
-                    else
-                      rm ui-nginx.tar nginx.tar
-                    fi
-                  else
-                    echo "Building nginx images..."
-                    docker compose -f ${{ env.COMPOSE_FILE }} build
+                  if ! docker image inspect nginx:latest >/dev/null 2>&1; then
+                      docker compose pull nginx
                   fi
+                  docker compose build
 
             - name: Do additional Nginx setup
               run: |
@@ -92,29 +87,42 @@ jobs:
                   ./create_self_signed_certs.sh localhost
 
             - name: Start services
+              id: upload-stack
               run: |
-                  # Create and set permissions for temp directory
-                  mkdir -p /tmp/ezbids-workdir
-                  chmod 770 /tmp/ezbids-workdir
-
-                  # Start services using our tagged images
-                  ./launch.sh --daemon
-                  sleep 30
+                  docker compose up --no-build --pull never --wait --wait-timeout 120
+                  for url in https://localhost/ezbids/ https://localhost/api/health; do
+                      curl --insecure --fail --silent --show-error --output /dev/null \
+                          --retry 20 --retry-all-errors --retry-delay 2 --retry-max-time 45 --max-time 3 "$url"
+                  done
 
             - name: Install uv
               run: |
-                  curl -LsSf https://astral.sh/uv/install.sh | sh
-                  echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+                  if ! command -v uv >/dev/null; then
+                      curl -LsSf https://astral.sh/uv/install.sh | sh
+                      echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+                  fi
 
             - name: Verify uv installation
               run: uv --version
 
             - name: Run upload test
               run: |
+                  if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+                      export EZBIDS_E2E_BROWSER_BINARY=/usr/bin/google-chrome-stable
+                  fi
                   make test-upload
+
+            - name: Remove test services and volumes
+              if: always() && steps.upload-stack.outcome != '' && steps.upload-stack.outcome != 'skipped'
+              run: docker compose down --volumes --remove-orphans
 
             - name: Push Images
               if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+              env:
+                  DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+                  DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
               run: |
-                  docker login ${{ secrets.DOCKER_USERNAME }} ${{ secrets.DOCKER_PASSWORD }}
+                  export DOCKER_CONFIG="$(mktemp -d "$RUNNER_TEMP/docker-config.XXXXXX")"
+                  trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+                  printf '%s' "$DOCKER_PASSWORD" | docker login --username "$DOCKER_USERNAME" --password-stdin
                   make docker-nginx-push

@@ -10,22 +10,41 @@ on:
 permissions:
     contents: read
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
+    select-runner:
+        uses: ./.github/workflows/select-docker-runner.yml
+        secrets:
+            runner_status_token: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
     phantom-workflow:
-        runs-on: ubuntu-latest
+        needs: select-runner
+        runs-on: ${{ fromJSON(needs.select-runner.outputs.labels) }}
         timeout-minutes: 30
         env:
-            EZBIDS_E2E_ARTIFACTS: /tmp/ezbids-browser-artifacts
+            EZBIDS_E2E_ARTIFACTS: /tmp/ezbids-browser-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
         steps:
             - uses: actions/checkout@v4
             - uses: astral-sh/setup-uv@v6
               with:
                   python-version: '3.12'
-            - run: make test-functional
+            - run: |
+                  if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+                      export COMPOSE_PARALLEL_LIMIT=1
+                      export EZBIDS_E2E_BROWSER_BINARY=/usr/bin/google-chrome-stable
+                  fi
+                  make test-functional
             - name: Save browser and container diagnostics
+              id: save-diagnostics
               if: always()
               uses: actions/upload-artifact@v4
               with:
                   name: phantom-browser-results
-                  path: /tmp/ezbids-browser-artifacts
+                  path: ${{ env.EZBIDS_E2E_ARTIFACTS }}
                   retention-days: 7
+            - name: Remove uploaded diagnostics from disk
+              if: always() && steps.save-diagnostics.outcome == 'success'
+              run: rm -rf -- "$EZBIDS_E2E_ARTIFACTS"

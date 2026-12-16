@@ -12,9 +12,19 @@ env:
     COMPOSE_FILE: ./docker-compose.yml
     REGISTRY_PREFIX: docker.io/library
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
+    select-runner:
+        uses: ./.github/workflows/select-docker-runner.yml
+        secrets:
+            runner_status_token: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
     build:
-        runs-on: ubuntu-latest
+        needs: select-runner
+        runs-on: ${{ fromJSON(needs.select-runner.outputs.labels) }}
         steps:
             - uses: actions/checkout@v4
 
@@ -23,7 +33,12 @@ jobs:
               run: echo "REPO_NAME=$(basename $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
             - name: Pull required images
-              run: docker compose -f ${{ env.COMPOSE_FILE }} pull
+              run: |
+                  if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+                      docker compose pull --ignore-buildable --policy missing
+                  else
+                      docker compose pull
+                  fi
 
             - name: Build services
               run: docker compose -f ${{ env.COMPOSE_FILE }} build

@@ -72,12 +72,23 @@ def active_host():
 
 @pytest.fixture(scope="function")
 def web_driver():
-    """Create and yield a headless Firefox webdriver."""
-    options = webdriver.FirefoxOptions()
-    options.add_argument("--headless")
-    driver = webdriver.Firefox(options=options)
-    yield driver
-    driver.quit()
+    """Create a headless webdriver, using Chrome when a binary is configured."""
+    chrome_binary = os.environ.get("EZBIDS_E2E_BROWSER_BINARY")
+    if chrome_binary:
+        options = webdriver.ChromeOptions()
+        options.binary_location = chrome_binary
+        options.accept_insecure_certs = True
+        options.add_argument("--headless=new")
+        options.add_argument("--disable-dev-shm-usage")
+        driver = webdriver.Chrome(options=options)
+    else:
+        options = webdriver.FirefoxOptions()
+        options.add_argument("--headless")
+        driver = webdriver.Firefox(options=options)
+    try:
+        yield driver
+    finally:
+        driver.quit()
 
 
 @pytest.fixture(scope="function")
