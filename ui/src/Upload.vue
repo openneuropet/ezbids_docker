@@ -1,5 +1,20 @@
 <template>
     <div style="padding: 20px">
+        <div
+            v-if="supportsDirectoryPicker && !session?.finalize_finish_date && !destinationMetadataApplied"
+            style="margin-bottom: 16px"
+        >
+            <el-button
+                data-testid="choose-bids-destination"
+                :loading="readingDestination"
+                @click="chooseDownloadDestination"
+            >
+                {{ downloadDestination ? 'Change BIDS download destination' : 'Choose BIDS download destination' }}
+            </el-button>
+            <p v-if="!downloadDestination">
+                Choose an existing BIDS folder to reuse its dataset description and participant metadata.
+            </p>
+        </div>
         <div v-if="!session">
             <p>
                 Welcome to <b><span style="letter-spacing: -2px; opacity: 0.5">ez</span>BIDS</b> - an online imaging
@@ -246,11 +261,12 @@
 </template>
 
 <script>
-import { defineComponent } from 'vue';
+import { defineComponent, markRaw } from 'vue';
 import { mapState } from 'vuex';
 import { formatNumber } from './filters';
 import axios from './axios.instance';
 import { ElNotification } from 'element-plus';
+import { readDatasetDestination } from './datasetDestination';
 
 export default defineComponent({
     components: {
@@ -259,6 +275,7 @@ export default defineComponent({
     data() {
         return {
             starting: false,
+            readingDestination: false,
             isDragging: false,
             dragDepth: 0,
 
@@ -281,7 +298,11 @@ export default defineComponent({
     },
 
     computed: {
-        ...mapState(['session', 'config', 'ezbids']),
+        ...mapState(['session', 'config', 'ezbids', 'downloadDestination', 'destinationMetadataApplied']),
+
+        supportsDirectoryPicker() {
+            return typeof window.showDirectoryPicker === 'function';
+        },
 
         uploadProgress() {
             if (this.totalFiles === 0) return 0;
@@ -290,6 +311,24 @@ export default defineComponent({
     },
 
     methods: {
+        async chooseDownloadDestination() {
+            this.readingDestination = true;
+            try {
+                const directory = await window.showDirectoryPicker({ id: 'bids-destination', mode: 'readwrite' });
+                const destination = await readDatasetDestination(directory);
+                this.$store.commit('setDownloadDestination', markRaw(destination));
+            } catch (error) {
+                if (error?.name !== 'AbortError') {
+                    ElNotification({
+                        type: 'error',
+                        message: error?.message || 'Could not read the BIDS destination.',
+                    });
+                }
+            } finally {
+                this.readingDestination = false;
+            }
+        },
+
         async downloadFile(fileName) {
             if (!fileName) return;
             try {
@@ -447,7 +486,7 @@ export default defineComponent({
             }
 
             try {
-                const dirHandle = await window.showDirectoryPicker();
+                const dirHandle = await window.showDirectoryPicker({ id: 'imaging-source' });
                 this.starting = true;
                 this.resetUploadState();
                 await this.collectHandles(dirHandle, dirHandle.name);
@@ -664,8 +703,9 @@ export default defineComponent({
         },
 
         isValid(cb) {
-            //TODO..
-            cb();
+            if (this.readingDestination) return cb('Wait for the download destination to finish loading.');
+            this.$store.commit('applyDownloadDestination');
+            return cb();
         },
 
         dump() {

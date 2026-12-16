@@ -2,6 +2,7 @@ import { createStore } from 'vuex';
 
 import bidsEntities from '../assets/schema/objects/entities.json';
 import axios from '../axios.instance';
+import type { DatasetDestination } from '../datasetDestination';
 
 export interface ContainerObject {
     Type: string;
@@ -246,6 +247,9 @@ const state = {
 
     session: null as ISession | null,
     page: 'upload',
+    downloadDestination: null as DatasetDestination | null,
+    destinationMetadataApplied: false,
+    destinationParticipantEdits: {} as Record<number, Record<string, string>>,
 
     //current state of the session
     //TODO: WATCH OUT - this gets wiped out when we load ezBIDS_core.json from analyzer
@@ -296,8 +300,8 @@ const state = {
         } as DatasetDescription,
 
         readme: '',
-        participantsColumn: {},
-        participantsInfo: {},
+        participantsColumn: {} as Record<string, Record<string, unknown>>,
+        participantsInfo: {} as Record<number, Record<string, string | number | null>>,
 
         //here lives various things
         subjects: [] as Subject[],
@@ -454,6 +458,9 @@ const store = createStore({
         reset(state) {
             state.session = null;
             state.page = 'upload'; //current page
+            state.downloadDestination = null;
+            state.destinationMetadataApplied = false;
+            state.destinationParticipantEdits = {};
             state.ezbids = {
                 notLoaded: true,
 
@@ -513,6 +520,56 @@ const store = createStore({
                 sampleValues: {},
                 loaded: false,
             });
+        },
+
+        setDownloadDestination(state, destination: DatasetDestination) {
+            state.downloadDestination = destination;
+        },
+
+        applyDownloadDestination(state) {
+            const destination = state.downloadDestination;
+            if (!destination || state.destinationMetadataApplied) return;
+
+            const description = destination.description;
+            if (description) {
+                const hed = description.HEDVersion;
+                const generatedBy = description.GeneratedBy;
+                state.ezbids.datasetDescription = {
+                    ...state.ezbids.datasetDescription,
+                    ...description,
+                    ...(typeof hed === 'string' ? { HEDVersion: [hed] } : {}),
+                    ...(!Array.isArray(generatedBy) || !generatedBy[0]
+                        ? { GeneratedBy: state.ezbids.datasetDescription.GeneratedBy }
+                        : {}),
+                };
+            }
+            const columns = Object.fromEntries(destination.participants.columns.map((column) => [column, {}]));
+            for (const [column, metadata] of Object.entries(destination.columns)) {
+                if (column === 'participant_id') continue;
+                columns[column] = metadata;
+                const sourceUnits = state.ezbids.participantsColumn[column]?.Units;
+                const differentUnits = sourceUnits && metadata.Units && sourceUnits !== metadata.Units;
+                const levels = metadata.Levels;
+                for (const row of Object.values(state.ezbids.participantsInfo)) {
+                    const value = row[column];
+                    if (
+                        differentUnits ||
+                        (value != null && levels && typeof levels === 'object' && !Object.hasOwn(levels, value))
+                    ) {
+                        delete row[column];
+                    }
+                }
+            }
+            state.ezbids.participantsColumn = { ...state.ezbids.participantsColumn, ...columns };
+            state.destinationMetadataApplied = true;
+        },
+
+        setParticipantValue(state, { index, column, value }: { index: number; column: string; value: string }) {
+            const target = state.destinationMetadataApplied
+                ? state.destinationParticipantEdits
+                : state.ezbids.participantsInfo;
+            target[index] ??= {};
+            target[index][column] = value;
         },
 
         updateEzbids(state, ezbids) {
@@ -703,7 +760,11 @@ const store = createStore({
                 );
                 if (res.status === 200) {
                     const updated = await res.data;
-                    context.commit('updateEzbids', updated);
+                    const { participantInfo, ...configuration } = updated;
+                    context.commit('updateEzbids', {
+                        ...configuration,
+                        participantsInfo: participantInfo ?? configuration.participantsInfo ?? {},
+                    });
                     context.commit('updateEvents', updated.events);
                     context.commit('setPage', 'finalize');
                 }
@@ -761,6 +822,22 @@ const store = createStore({
     },
 
     getters: {
+        participantInfoForConversion(state) {
+            if (!state.downloadDestination || !state.destinationMetadataApplied) return state.ezbids.participantsInfo;
+
+            const rows = state.downloadDestination.participants.rows;
+            return Object.fromEntries(
+                state.ezbids.subjects.map((subject, index) => [
+                    index,
+                    {
+                        ...state.ezbids.participantsInfo[index],
+                        ...rows.get(`sub-${subject.subject}`),
+                        ...state.destinationParticipantEdits[index],
+                    },
+                ])
+            );
+        },
+
         //from "anat/t1w", return entities object {subject: required, session: optional, etc..}
         getBIDSEntities: (state) => (type: string) => {
             if (!type) return {};

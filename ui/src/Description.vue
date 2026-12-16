@@ -9,7 +9,14 @@ export default defineComponent({
     data() {
         return {
             rules: {
-                Name: [{ required: true, message: 'Please enter dataset description', trigger: 'blur' }],
+                Name: [
+                    { required: true, message: 'Please enter the dataset name', trigger: 'blur' },
+                    {
+                        pattern: /^(?!\.{1,2}$)[^/\\\0]+$/,
+                        message: 'Use a dataset name that can be used as a folder name.',
+                        trigger: 'blur',
+                    },
+                ],
                 DatasetLinks: [
                     { required: true, message: 'Please enter Dataset Links if BIDS URI(s) used', trigger: 'blur' },
                 ],
@@ -160,7 +167,7 @@ export default defineComponent({
             </el-form-item>
             <el-form-item label="GeneratedBy">
                 <br />
-                <div v-if="dd.GeneratedBy">
+                <div v-if="dd.GeneratedBy?.[0]">
                     <template v-for="(value, key, index) in dd.GeneratedBy[0]" :key="index">
                         <el-form-item v-if="key !== 'Container'" :label="key">
                             <el-input v-model="dd.GeneratedBy[0][key]" :placeholder="value" />

@@ -2,6 +2,10 @@
     <div>
         <aside>
             <h1 style="font-size: 25pt"><span style="letter-spacing: -3px; opacity: 0.6">ez</span>BIDS</h1>
+            <p class="download-destination" data-testid="bids-download-destination" aria-live="polite">
+                <strong>Download destination</strong><br />
+                {{ downloadDestination?.directory.name ?? 'Browser default' }}
+            </p>
 
             <ul>
                 <li :class="{ active: page === 'upload' }">Upload Imaging Data</li>
@@ -181,7 +185,7 @@ export default defineComponent({
     },
 
     computed: {
-        ...mapState(['session', 'ezbids', 'events', 'page', 'config']),
+        ...mapState(['session', 'ezbids', 'events', 'page', 'config', 'downloadDestination']),
         ...mapGetters(['getBIDSEntities', 'getBIDSMetadata', 'findSession', 'findSubject']),
 
         hasAuth() {
@@ -445,6 +449,14 @@ aside {
             list-style: inside;
         }
     }
+}
+
+.download-destination {
+    margin: 0;
+    padding: 0 10px 10px;
+    color: white;
+    font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
 .menu-footer {

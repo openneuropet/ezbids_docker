@@ -39,19 +39,18 @@
                 <el-button
                     data-testid="bids-download"
                     style="width: 250px"
-                    type="primary"
+                    :type="downloadDestination ? 'info' : 'primary'"
                     @click="download(`bids/${ezbids.datasetDescription.Name}`)"
                 >
-                    Download BIDS
+                    {{ downloadDestination ? 'Download BIDS ZIP' : 'Download BIDS' }}
                 </el-button>
                 <el-button
                     v-if="supportsDirectoryPicker"
-                    style="width: 250px"
-                    type="info"
+                    :type="downloadDestination ? 'primary' : 'info'"
                     :loading="writingDataset"
                     @click="writeToExistingDataset"
                 >
-                    Download for existing BIDS dataset
+                    {{ downloadDestination ? 'Write to selected folder' : 'Download for existing BIDS dataset' }}
                 </el-button>
                 <el-button style="width: 250px" type="primary" @click="download(`finalized.json`)">
                     Download configuration/template
@@ -145,13 +144,24 @@
 </template>
 
 <script lang="ts">
-import { mapState } from 'vuex';
-import { defineComponent } from 'vue';
+import { mapGetters, mapState } from 'vuex';
+import { defineComponent, markRaw } from 'vue';
 import showfile from './components/showfile.vue';
 import axios from './axios.instance';
 
 import { ElNotification } from 'element-plus';
 import { hasAuth } from './lib';
+import {
+    mergeParticipantTables,
+    parseMetadataObject,
+    parseParticipantColumns,
+    parseParticipantTable,
+    readDatasetDestination,
+} from './datasetDestination';
+
+type WritableDatasetFile = FileSystemFileHandle & {
+    createWritable(): Promise<WritableStream & { write(data: Blob | string): Promise<void> }>;
+};
 
 export default defineComponent({
     components: {
@@ -167,7 +177,16 @@ export default defineComponent({
     },
 
     computed: {
-        ...mapState(['ezbids', 'config', 'bidsSchema', 'session', 'events']),
+        ...mapState([
+            'ezbids',
+            'config',
+            'bidsSchema',
+            'session',
+            'events',
+            'downloadDestination',
+            'destinationMetadataApplied',
+        ]),
+        ...mapGetters(['participantInfoForConversion']),
         hasAuth() {
             return hasAuth();
         },
@@ -227,7 +246,7 @@ export default defineComponent({
                     datasetDescription: this.ezbids.datasetDescription,
                     readme: this.ezbids.readme,
                     participantsColumn: this.ezbids.participantsColumn,
-                    participantInfo: this.ezbids.participantsInfo,
+                    participantInfo: this.participantInfoForConversion,
                 })
                 .then((res) => {
                     if (cb) cb(res.data === 'ok' ? null : res.data);
@@ -300,29 +319,49 @@ export default defineComponent({
         },
 
         async writeToExistingDataset() {
-            const showDirectoryPicker = (window as any).showDirectoryPicker;
+            if (this.writingDataset) return;
+            this.writingDataset = true;
 
             try {
-                // The picker must be opened directly from the user's click, before
-                // any network requests consume the browser's transient activation.
-                const datasetDirectory = await showDirectoryPicker({ mode: 'readwrite' });
-
-                this.writingDataset = true;
+                const selectedDirectory = this.downloadDestination?.directory as FileSystemDirectoryHandle | undefined;
+                const datasetDirectory: FileSystemDirectoryHandle =
+                    selectedDirectory ??
+                    (await (window as any).showDirectoryPicker({ id: 'bids-destination', mode: 'readwrite' }));
+                const destination = await readDatasetDestination(datasetDirectory);
+                if (!selectedDirectory) this.$store.commit('setDownloadDestination', markRaw(destination));
                 const res = await axios.get(`${this.config.apihost}/download/${this.session._id}/token`);
-                const shortLivedJWT = res.data;
-
+                const token = encodeURIComponent(res.data);
                 const datasetName = encodeURIComponent(this.ezbids.datasetDescription.Name);
                 const baseUrl = `${this.config.apihost}/download/${this.session._id}/bids/${datasetName}`;
-                const manifestResponse = await fetch(
-                    `${baseUrl}?listSubjectFiles=true&token=${encodeURIComponent(shortLivedJWT)}`,
-                    { credentials: 'include' }
-                );
+                const downloadFile = async (relativePath: string) => {
+                    const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/');
+                    const response = await fetch(`${baseUrl}/${encodedPath}?token=${token}`, {
+                        credentials: 'include',
+                    });
+                    if (!response.ok) throw new Error(`Failed to download ${relativePath}`);
+                    return response;
+                };
+                const manifestResponse = await fetch(`${baseUrl}?listSubjectFiles=true&token=${token}`, {
+                    credentials: 'include',
+                });
                 if (!manifestResponse.ok) throw new Error('Failed to list subject files');
 
                 const subjectFiles = (await manifestResponse.json()) as string[];
+                const [descriptionText, columnsText, participantsText] = await Promise.all(
+                    ['dataset_description.json', 'participants.json', 'participants.tsv'].map(async (fileName) =>
+                        (await downloadFile(fileName)).text()
+                    )
+                );
+                const convertedDescription = parseMetadataObject(descriptionText, 'dataset_description.json');
+                const convertedColumns = parseParticipantColumns(columnsText);
+                const convertedParticipants = parseParticipantTable(participantsText);
+                const writtenParticipants = new Set(subjectFiles.map((file) => file.split('/')[0]));
+                for (const id of convertedParticipants.rows.keys()) {
+                    if (!writtenParticipants.has(id)) convertedParticipants.rows.delete(id);
+                }
                 for (const relativePath of subjectFiles) {
                     const pathParts = relativePath.split('/');
-                    const fileName = pathParts.pop();
+                    const fileName = pathParts.pop()!;
                     let destinationDirectory = datasetDirectory;
 
                     for (const directoryName of pathParts) {
@@ -331,14 +370,10 @@ export default defineComponent({
                         });
                     }
 
-                    const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/');
-                    const response = await fetch(
-                        `${baseUrl}/${encodedPath}?token=${encodeURIComponent(shortLivedJWT)}`,
-                        { credentials: 'include' }
-                    );
-                    if (!response.ok) throw new Error(`Failed to download ${relativePath}`);
-
-                    const fileHandle = await destinationDirectory.getFileHandle(fileName, { create: true });
+                    const response = await downloadFile(relativePath);
+                    const fileHandle = (await destinationDirectory.getFileHandle(fileName, {
+                        create: true,
+                    })) as WritableDatasetFile;
                     const writable = await fileHandle.createWritable();
                     if (response.body) {
                         await response.body.pipeTo(writable);
@@ -348,15 +383,40 @@ export default defineComponent({
                     }
                 }
 
+                // Read again after streaming the images so new participant rows added while waiting are included.
+                const existing = await readDatasetDestination(datasetDirectory);
+                const columns = { ...existing.columns };
+                for (const [column, metadata] of Object.entries(convertedColumns)) {
+                    columns[column] = this.destinationMetadataApplied
+                        ? { ...columns[column], ...metadata }
+                        : { ...metadata, ...columns[column] };
+                }
+                const description = this.destinationMetadataApplied
+                    ? { ...existing.description, ...convertedDescription }
+                    : (existing.description ?? convertedDescription);
+                const rootFiles = {
+                    'dataset_description.json': JSON.stringify(description, null, 4) + '\n',
+                    'participants.json': JSON.stringify(columns, null, 4) + '\n',
+                    'participants.tsv': mergeParticipantTables(existing.participants, convertedParticipants),
+                };
+                for (const [fileName, content] of Object.entries(rootFiles)) {
+                    const fileHandle = (await datasetDirectory.getFileHandle(fileName, {
+                        create: true,
+                    })) as WritableDatasetFile;
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                }
+
                 ElNotification({
-                    message: `${subjectFiles.length} subject files were added to the existing BIDS dataset`,
+                    message: `Wrote ${subjectFiles.length} subject files and updated the BIDS dataset metadata.`,
                     type: 'success',
                 });
             } catch (e) {
-                if (e?.name !== 'AbortError') {
+                if (!(e instanceof DOMException) || e.name !== 'AbortError') {
                     console.error(e);
                     ElNotification({
-                        message: 'there was an error writing to the existing BIDS dataset',
+                        message: e instanceof Error ? e.message : 'Could not write to the existing BIDS dataset.',
                         type: 'error',
                     });
                 }

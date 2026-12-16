@@ -19,8 +19,14 @@
                 <el-form-item label="Units">
                     <el-input v-model="column.Units" placeholder="Units" size="mini" />
                 </el-form-item>
-                <el-form-item label="Levels">
-                    <small>TODO.. (levels)</small>
+                <el-form-item v-if="column.Levels && Object.keys(column.Levels).length" label="Levels">
+                    <small>
+                        {{
+                            Object.entries(column.Levels)
+                                .map(([level, label]) => `${level} – ${label}`)
+                                .join(', ')
+                        }}
+                    </small>
                 </el-form-item>
             </div>
             <span class="columnEditor" style="width: 200px">
@@ -64,7 +70,13 @@
                     <tr v-for="subject_idx in finalSubs" :key="subject_idx">
                         <th>{{ 'sub-' + ezbids.subjects[subject_idx].subject }}</th>
                         <td v-for="(column, key) in ezbids.participantsColumn" :key="key">
-                            <el-input v-model.trim="ezbids.participantsInfo[subject_idx][key]" size="mini" />
+                            <el-input
+                                :model-value="participantInfoForConversion[subject_idx]?.[key] ?? ''"
+                                size="mini"
+                                @update:model-value="
+                                    setParticipantValue({ index: subject_idx, column: key, value: $event.trim() })
+                                "
+                            />
                         </td>
                     </tr>
                 </tbody>
@@ -74,7 +86,7 @@
 </template>
 
 <script lang="ts">
-import { mapState } from 'vuex';
+import { mapGetters, mapMutations, mapState } from 'vuex';
 import { defineComponent } from 'vue';
 
 import { OrganizedSubject } from './store';
@@ -97,6 +109,7 @@ export default defineComponent({
 
     computed: {
         ...mapState(['ezbids', 'config']),
+        ...mapGetters(['participantInfoForConversion']),
         //...mapGetters(['findSubjectFromString']),
 
         // //only show subjects that are really used (not excluded)
@@ -137,6 +150,8 @@ export default defineComponent({
     },
 
     methods: {
+        ...mapMutations(['setParticipantValue']),
+
         addNewColumn() {
             if (!this.newcolumn) return;
             if (this.ezbids.participantsColumn && this.ezbids.participantsColumn[this.newcolumn]) return;
