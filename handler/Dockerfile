@@ -60,10 +60,8 @@ RUN mkdir -p /app
 RUN cd /app && git clone https://github.com/bids-standard/bids-specification && \
     cd bids-specification && git checkout tags/$BIDS_VERSION
 
-# NITRC serves an anti-bot page to automated downloads. Pin the matching ROBEX 1.2 archive.
-ADD --checksum=sha256:879e84182fa532d4fd03589d87dad35f625ddcbb2f5eea68f5ec801103306769 \
-    https://raw.githubusercontent.com/neuroneural/nshor_docker/741d66e68d5420523bb8c71a1b91cdf22577a53e/ROBEXv12.linux64.tar.gz /ROBEXv12.linux64.tar.gz
-RUN tar -xzf /ROBEXv12.linux64.tar.gz
+# Install ROBEX
+RUN --mount=type=bind,source=handler/vendor/robex,target=/tmp/robex bash /tmp/robex/install.sh
 ENV PATH /ROBEX:$PATH
 
 ENV NODE_PATH $NVM_DIR/v$NODE_VERSION/lib/node_modules
