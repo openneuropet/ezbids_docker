@@ -60,9 +60,8 @@ RUN mkdir -p /app
 RUN cd /app && git clone https://github.com/bids-standard/bids-specification && \
     cd bids-specification && git checkout tags/$BIDS_VERSION
 
-#install ROBEX
-ADD https://www.nitrc.org/frs/download.php/5994/ROBEXv12.linux64.tar.gz//?i_agree=1&download_now=1 /
-RUN tar -xzf /ROBEXv12.linux64.tar.gz
+# Install ROBEX
+RUN --mount=type=bind,source=handler/vendor/robex,target=/tmp/robex bash /tmp/robex/install.sh
 ENV PATH /ROBEX:$PATH
 
 ENV NODE_PATH $NVM_DIR/v$NODE_VERSION/lib/node_modules

@@ -160,6 +160,29 @@ def test_download_preserves_configured_session_labels(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "mismatch, message",
+    [
+        ("path", "BIDS image paths"),
+        ("shape", "unexpected shape"),
+        ("sidecar", "TracerName"),
+    ],
+)
+def test_download_checks_each_profile_output(tmp_path, mismatch, message):
+    path, profile, image = downloaded_dataset(tmp_path, gzip.compress(nifti_image()))
+    expected = {"shape": [2, 3, 1], "sidecar": {"TracerName": "FDG"}}
+    profile["expected_outputs"] = {image: expected}
+    assert inspect_download(path, profile) == [image]
+    if mismatch == "path":
+        profile["expected_outputs"] = {image.replace("_pet.", "_bold."): expected}
+    elif mismatch == "shape":
+        expected["shape"].append(2)
+    else:
+        expected["sidecar"]["TracerName"] = "other"
+    with pytest.raises(AssertionError, match=message):
+        inspect_download(path, profile)
+
+
+@pytest.mark.parametrize(
     "actual,expected",
     [
         ("", ["baseline"]),

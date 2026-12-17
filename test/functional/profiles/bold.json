@@ -1,0 +1,29 @@
+{
+    "dataset_name": "NIH two-volume EPI QA",
+    "readme": "Public neurolabusc/dcm_qa_nih phase-encoding QA acquisition. The qa task label identifies this two-volume EPI test.",
+    "source": {
+        "repository": "neurolabusc/dcm_qa_nih",
+        "revision": "d302d6e241dda747b79ee1724ada3200179755a2",
+        "directory": "In/20180918Si/mr_0003",
+        "pattern": "*.dcm",
+        "files": 2
+    },
+    "subjects": [{ "subject": "nih", "sessions": [""] }],
+    "series": [
+        {
+            "description": "EPI PE=AP",
+            "datatype": "func/bold",
+            "require_detected": true,
+            "entities": { "task": "qa" }
+        }
+    ],
+    "reinclude_warning": "This func/bold sequence contains 2 volumes",
+    "expected_images": 1,
+    "expected_modality": "func",
+    "expected_outputs": {
+        "bids/sub-nih/func/sub-nih_task-qa_run-1_bold.nii.gz": {
+            "shape": [72, 72, 5, 2],
+            "sidecar": { "TaskName": "qa", "RepetitionTime": 2.43537, "EchoTime": 0.05, "PhaseEncodingDirection": "j-" }
+        }
+    }
+}

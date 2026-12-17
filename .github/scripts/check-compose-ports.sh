@@ -10,7 +10,7 @@ ports=$(docker compose config --format json | jq -r '
 status=0
 while read -r service port protocol; do
     [[ -n $port ]] || continue
-    listeners=$(sudo ss -H -lnp "--$protocol" "sport = :$port")
+    listeners=$(ss -H -ln "--$protocol" "sport = :$port")
     if [[ -n $listeners ]]; then
         echo "::error::$service requires host port $port/$protocol, which is already in use."
         printf '%s\n' "$listeners"

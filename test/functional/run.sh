@@ -4,7 +4,7 @@ set -Eeuo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 data=${EZBIDS_E2E_DATA:-}
-profile=${EZBIDS_E2E_PROFILE:-pet-phantom.json}
+profile=${EZBIDS_E2E_PROFILE:-}
 artifacts=${EZBIDS_E2E_ARTIFACTS:-}
 python=${EZBIDS_E2E_PYTHON:-"$repo_root/test/.venv/bin/python"}
 wait_timeout=${EZBIDS_E2E_STARTUP_TIMEOUT:-180}
@@ -17,7 +17,7 @@ Usage: test/functional/run.sh [--data DIRECTORY] [--profile PROFILE.json] [--art
 
 Runs host Selenium pytest against fresh source images and isolated container data.
 --auth-only runs the local account workflow without the conversion handler or DICOMs.
-Without --data, the full suite fetches and verifies the public PET phantom.
+The default suite runs the public PET phantom, T1w and BOLD fixtures.
 Use EZBIDS_E2E_DATA, EZBIDS_E2E_PROFILE, EZBIDS_E2E_ARTIFACTS, EZBIDS_E2E_PYTHON,
 or EZBIDS_E2E_STARTUP_TIMEOUT to supply the corresponding defaults.
 EZBIDS_E2E_PYTEST_ARGS supplies additional pytest arguments (for example, -x).
@@ -54,15 +54,19 @@ test_path=test/functional/test_browser_workflow.py
 if [[ $auth_only == true ]]; then
     test_path+=::test_local_account_login_and_session_history
 else
-    if [[ -z $data ]]; then data=$("$python" "$repo_root/test/functional/fetch_phantoms.py"); fi
-    if [[ ! -d $data ]]; then
-        echo 'Provide an existing input directory with --data or EZBIDS_E2E_DATA.' >&2
-        exit 2
+    if [[ -n $data ]]; then
+        if [[ ! -d $data ]]; then
+            echo 'Provide an existing input directory with --data or EZBIDS_E2E_DATA.' >&2
+            exit 2
+        fi
+        data=$(cd -- "$data" && pwd)
+        profile=${profile:-pet-phantom.json}
     fi
-    if [[ $profile != */* ]]; then profile="$repo_root/test/functional/profiles/$profile"; fi
-    if [[ ! -f $profile ]]; then echo "Profile does not exist: $profile" >&2; exit 2; fi
-    profile=$("$python" -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$profile")
-    data=$(cd -- "$data" && pwd)
+    if [[ -n $profile ]]; then
+        if [[ $profile != */* ]]; then profile="$repo_root/test/functional/profiles/$profile"; fi
+        if [[ ! -f $profile ]]; then echo "Profile does not exist: $profile" >&2; exit 2; fi
+        profile=$("$python" -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$profile")
+    fi
     services+=(handler)
 fi
 command -v docker >/dev/null

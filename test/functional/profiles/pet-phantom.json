@@ -46,5 +46,8 @@
     ],
     "expected_images": 1,
     "expected_modality": "pet",
+    "expected_outputs": {
+        "bids/sub-phantom01/pet/sub-phantom01_pet.nii.gz": { "shape": [128, 128, 35] }
+    },
     "expected_metadata_edits": ["AcquisitionMode"]
 }

@@ -9,10 +9,20 @@ on:
             - completed
     workflow_dispatch: # Allow manual triggering
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
-    Test-Docker-Build-Everything-Image:
-        runs-on: ubuntu-latest
+    select-runner:
         if: ${{ github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+        uses: ./.github/workflows/select-docker-runner.yml
+        secrets:
+            runner_status_token: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
+    Test-Docker-Build-Everything-Image:
+        needs: select-runner
+        runs-on: ${{ fromJSON(needs.select-runner.outputs.labels) }}
 
         env:
             COMPOSE_FILE: ./docker-compose.yml
@@ -53,31 +63,51 @@ jobs:
               run: |
                   docker build -f EverythingDockerfile -t openneuropet/ezbids-everything .
 
-            - name: Start Services
+            - name: Remove container left by an interrupted run
               run: |
-                  docker run -d -p 27017:27017 -p 8082:8082 -p 3000:3000 -p 8000:8000 -v /tmp/ezbids-workdir:/tmp openneuropet/ezbids-everything
+                  if docker container inspect ezbids-ci-everything >/dev/null 2>&1; then
+                      docker rm -fv ezbids-ci-everything
+                  fi
+
+            - name: Start Services
+              id: upload-stack
+              run: |
+                  docker run --detach --name ezbids-ci-everything \
+                      -p 127.0.0.1:8082:8082 -p 127.0.0.1:3000:3000 \
+                      openneuropet/ezbids-everything
 
             - name: Wait for services to be ready
               run: |
-                  echo "Waiting for services to start..."
-                  sleep 30
-                  docker ps
-                  echo "Checking API health..."
-                  curl -f http://localhost:8082/health || echo "API not ready yet"
+                  for url in http://localhost:8082/health http://localhost:3000/ezbids/; do
+                      curl --fail --silent --show-error --output /dev/null \
+                          --retry 45 --retry-all-errors --retry-delay 2 --retry-max-time 100 --max-time 3 "$url"
+                  done
 
             - name: Install uv
               run: |
-                  curl -LsSf https://astral.sh/uv/install.sh | sh
-                  echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+                  if ! command -v uv >/dev/null; then
+                      curl -LsSf https://astral.sh/uv/install.sh | sh
+                      echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+                  fi
 
             - name: Verify uv installation
               run: uv --version
 
             - name: Debug with tmate
               uses: mxschmitt/action-tmate@v3
-              if: ${{ github.event_name == 'workflow_dispatch' }}
+              if: ${{ github.event_name == 'workflow_dispatch' && runner.environment == 'github-hosted' }}
               timeout-minutes: 30
 
             - name: Run upload test
               run: |
+                  if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+                      export EZBIDS_E2E_BROWSER_BINARY=/usr/bin/google-chrome-stable
+                  fi
                   make test-upload
+
+            - name: Remove test container and volumes
+              if: always() && steps.upload-stack.outcome != '' && steps.upload-stack.outcome != 'skipped'
+              run: |
+                  if docker container inspect ezbids-ci-everything >/dev/null 2>&1; then
+                      docker rm -fv ezbids-ci-everything
+                  fi
