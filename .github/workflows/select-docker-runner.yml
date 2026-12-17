@@ -1,0 +1,43 @@
+name: Select Docker runner
+
+on:
+    workflow_call:
+        secrets:
+            # Set RUNNER_STATUS_TOKEN to a fine-grained token with repository Administration read access.
+            runner_status_token:
+                required: false
+        outputs:
+            labels:
+                description: JSON runner labels for runs-on
+                value: ${{ jobs.select.outputs.labels }}
+
+permissions: {}
+
+jobs:
+    select:
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        outputs:
+            labels: ${{ steps.route.outputs.labels }}
+        steps:
+            - name: Check whether ezbids-gcp is online
+              id: route
+              env:
+                  GH_TOKEN: ${{ secrets.runner_status_token }}
+              run: |
+                  labels='["ubuntu-latest"]'
+                  if [[ -n "$GH_TOKEN" ]]; then
+                      if availability=$(timeout 20s gh api --paginate \
+                          "repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" \
+                          --jq 'any(.runners[]; .status == "online" and
+                              ((["self-hosted", "linux", "x64", "ezbids-gcp"] -
+                                  [.labels[].name | ascii_downcase]) | length == 0))' 2>/dev/null); then
+                          if grep -qx true <<< "$availability"; then
+                              labels='["self-hosted","linux","x64","ezbids-gcp"]'
+                          fi
+                      else
+                          echo "::warning::Could not check self-hosted runner status. Using GitHub-hosted."
+                      fi
+                  fi
+                  echo "Docker runner: $labels"
+                  echo "labels=$labels" >> "$GITHUB_OUTPUT"

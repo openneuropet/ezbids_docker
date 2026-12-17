@@ -11,6 +11,10 @@ on:
             - completed
     workflow_dispatch: # Allow manual triggering
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
     Test-Apptainer-Local-Uploads-and-Build:
         # Keep the runner version used before the ubuntu-latest migration to 26.04.

@@ -17,9 +17,19 @@ env:
     COMPOSE_FILE: ./docker-compose-nginx.yml
     REGISTRY_PREFIX: docker.io/library
 
+concurrency:
+    group: ezbids-docker-ci
+    queue: max
+
 jobs:
+    select-runner:
+        uses: ./.github/workflows/select-docker-runner.yml
+        secrets:
+            runner_status_token: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
     build:
-        runs-on: ubuntu-latest
+        needs: select-runner
+        runs-on: ${{ fromJSON(needs.select-runner.outputs.labels) }}
         steps:
             - uses: actions/checkout@v4
 
@@ -31,4 +41,7 @@ jobs:
               run: docker compose -f ${{ env.COMPOSE_FILE }} build ui
 
             - name: Pull nginx image
-              run: docker compose -f ${{ env.COMPOSE_FILE }} pull nginx
+              run: |
+                  if [[ "$RUNNER_ENVIRONMENT" != self-hosted ]] || ! docker image inspect nginx:latest >/dev/null 2>&1; then
+                      docker compose pull nginx
+                  fi
