@@ -1,15 +1,24 @@
 <template>
     <div style="padding: 20px">
         <div
-            v-if="supportsDirectoryPicker && !session?.finalize_finish_date && !destinationMetadataApplied"
+            v-if="
+                supportsDirectoryPicker &&
+                (downloadDestination || (!session?.finalize_finish_date && !destinationMetadataApplied))
+            "
             style="margin-bottom: 16px"
         >
             <el-button
                 data-testid="choose-bids-destination"
                 :loading="readingDestination"
+                :disabled="destinationMetadataApplied || !!session?.finalize_finish_date"
+                style="max-width: 100%; min-height: 40px; height: auto; white-space: normal; overflow-wrap: anywhere"
                 @click="chooseDownloadDestination"
             >
-                {{ downloadDestination ? 'Change BIDS download destination' : 'Choose BIDS download destination' }}
+                {{
+                    downloadDestination
+                        ? `Download Destination: ${downloadDestination.directory.name}`
+                        : 'Choose BIDS download destination'
+                }}
             </el-button>
             <p v-if="!downloadDestination">
                 Choose an existing BIDS folder to reuse its dataset description and participant metadata.

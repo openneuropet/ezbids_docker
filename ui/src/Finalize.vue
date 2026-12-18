@@ -399,17 +399,21 @@ export default defineComponent({
                     'participants.json': JSON.stringify(columns, null, 4) + '\n',
                     'participants.tsv': mergeParticipantTables(existing.participants, convertedParticipants),
                 };
+                const updatedFiles: string[] = [];
                 for (const [fileName, content] of Object.entries(rootFiles)) {
                     const fileHandle = (await datasetDirectory.getFileHandle(fileName, {
                         create: true,
                     })) as WritableDatasetFile;
+                    if ((await (await fileHandle.getFile()).text()) === content) continue;
                     const writable = await fileHandle.createWritable();
                     await writable.write(content);
                     await writable.close();
+                    updatedFiles.push(fileName);
                 }
 
                 ElNotification({
-                    message: `Wrote ${subjectFiles.length} subject files and updated the BIDS dataset metadata.`,
+                    title: 'Downloaded conversion',
+                    message: updatedFiles.length ? `Updated ${updatedFiles.join(', ')}.` : undefined,
                     type: 'success',
                 });
             } catch (e) {

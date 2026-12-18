@@ -56,32 +56,38 @@ fs.writeFileSync(
 
 //convert participants.json to tsv
 console.log('outputting participants.json/tsv');
-let keys = ['participant_id'];
-for (let key in info.participantsColumn) {
-    keys.push(key);
-}
-let tsv = [];
-let tsvheader = [];
-for (let key of keys) {
-    tsvheader.push(key);
-}
-tsv.push(tsvheader);
+const participantColumns = Object.keys(info.participantsColumn);
+const participantRows = new Map<
+    string,
+    { values: (string | undefined)[]; populatedFields: number; suppliedFields: number }
+>();
 
-for (const subject_idx in info.participantInfo) {
-    const sub = info.subjects[subject_idx];
-    let tsvrec = [];
-    tsvrec.push('sub-' + sub.subject);
-    for (let key in info.participantsColumn) {
-        tsvrec.push(info.participantInfo[subject_idx][key] || 'n/a');
+for (const subjectIndex in info.participantInfo) {
+    const id = 'sub-' + info.subjects[subjectIndex].subject;
+    const metadata = info.participantInfo[subjectIndex];
+    const values = participantColumns.map((column) => {
+        const value = String(metadata[column] ?? '');
+        const trimmed = value.trim();
+        if (trimmed.toLowerCase() === 'n/a') return 'n/a';
+        return trimmed ? value : undefined;
+    });
+    const suppliedFields = values.filter((value) => value !== undefined).length;
+    const populatedFields = suppliedFields - values.filter((value) => value === 'n/a').length;
+    const previous = participantRows.get(id);
+    if (
+        !previous ||
+        populatedFields > previous.populatedFields ||
+        (populatedFields === previous.populatedFields && suppliedFields > previous.suppliedFields)
+    ) {
+        participantRows.set(id, { values, populatedFields, suppliedFields });
     }
-    tsv.push(tsvrec);
 }
 
-let tsvf = fs.openSync(pathlib.join(root, 'bids', datasetName, 'participants.tsv'), 'w');
-for (let rec of tsv) {
-    fs.writeSync(tsvf, rec.join('\t') + '\n');
+const participantTsv = [['participant_id', ...participantColumns].join('\t')];
+for (const [id, row] of participantRows) {
+    participantTsv.push([id, ...row.values.map((value) => value ?? 'n/a')].join('\t'));
 }
-fs.closeSync(tsvf);
+fs.writeFileSync(pathlib.join(root, 'bids', datasetName, 'participants.tsv'), participantTsv.join('\n') + '\n');
 
 //handle each objects
 async.forEachOf(info.objects, (o, idx, next_o) => {

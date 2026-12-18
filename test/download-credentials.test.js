@@ -20,7 +20,7 @@ function component(relative, bindings, globals = {}) {
         require: (name) => {
             if (name === 'vue') return { defineComponent: (definition) => definition, markRaw: (value) => value };
             if (name === 'vuex') return { mapState: () => ({}), mapGetters: () => ({}) };
-            if (name === 'element-plus') return { ElNotification: () => undefined };
+            if (name === 'element-plus') return { ElNotification: bindings[name] ?? (() => undefined) };
             if (name === './lib') return { hasAuth: () => false };
             if (name.endsWith('.vue')) return {};
             if (Object.prototype.hasOwnProperty.call(bindings, name)) {
@@ -34,6 +34,7 @@ function component(relative, bindings, globals = {}) {
 
 test('Finalize reuses the selected directory, merges participant metadata, and downloads with credentials', async () => {
     const requests = [];
+    const notifications = [];
     let pickerCalls = 0;
     const files = new Map([
         ['dataset_description.json', '{"Name":"Original dataset","DatasetDOI":"doi:example"}'],
@@ -67,6 +68,7 @@ test('Finalize reuses the selected directory, merges participant metadata, and d
         {
             './axios.instance': { get: async () => ({ data: 'fixture-token' }) },
             './datasetDestination': destinationTools,
+            'element-plus': (notification) => notifications.push(notification),
         },
         {
             window: {
@@ -115,10 +117,19 @@ test('Finalize reuses the selected directory, merges participant metadata, and d
     });
     const merged = 'participant_id\tage\tsite\tweight\nsub-01\t42\tC\t70\nsub-00\t30\tB\tn/a\nsub-02\t25\tn/a\t63\n';
     assert.equal(files.get('participants.tsv'), merged);
+    assert.equal(notifications[0].title, 'Downloaded conversion');
+    assert.equal(notifications[0].message, 'Updated dataset_description.json, participants.json, participants.tsv.');
     requests.length = 0;
     await definition.methods.writeToExistingDataset.call(context);
     assert.equal(files.get('participants.tsv'), merged);
+    assert.equal(notifications[1].title, 'Downloaded conversion');
+    assert.equal(notifications[1].message, undefined);
     assert.equal(pickerCalls, 0);
+
+    requests.length = 0;
+    downloads['dataset_description.json'] = '{"Name":"Renamed dataset"}';
+    await definition.methods.writeToExistingDataset.call(context);
+    assert.equal(notifications[2].message, 'Updated dataset_description.json.');
 
     requests.length = 0;
     let lateDestination;
